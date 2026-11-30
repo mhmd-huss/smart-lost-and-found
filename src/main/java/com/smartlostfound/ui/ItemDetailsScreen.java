@@ -387,6 +387,37 @@ public class ItemDetailsScreen {
             stage.getScene().setRoot(claimScreen.getView());
         });
 
+        Button viewClaimsButton = new Button("View Claims");
+
+        viewClaimsButton.setPrefSize(120, 42);
+
+        viewClaimsButton.setStyle(
+            "-fx-background-color: #EAF1EC;" +
+            "-fx-text-fill: #245747;" +
+            "-fx-font-size: 12px;" +
+            "-fx-font-weight: bold;" +
+            "-fx-background-radius: 7;" +
+            "-fx-cursor: hand;"
+        );
+
+        boolean canViewClaims =
+            report instanceof FoundReport && isOwner;
+
+        viewClaimsButton.setVisible(canViewClaims);
+        viewClaimsButton.setManaged(canViewClaims);
+
+        viewClaimsButton.setOnAction(e -> {
+
+            FoundReportClaimsScreen screen =
+                new FoundReportClaimsScreen(
+                    stage,
+                    report.getId(),
+                    report.getTitle()
+                );
+
+            stage.getScene().setRoot(screen.getView());
+        });
+
         Button favoriteButton = new Button("♡ Save to Favorites");
 
         favoriteButton.setPrefSize(165, 42);
@@ -456,7 +487,8 @@ public class ItemDetailsScreen {
             favoriteButton,
             editButton,
             deleteButton,
-            claimButton
+            claimButton,
+            viewClaimsButton
         );
 
         actions.setAlignment(Pos.CENTER_RIGHT);

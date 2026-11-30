@@ -25,6 +25,7 @@ import javafx.scene.control.ContentDisplay;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import com.smartlostfound.service.MessagingService;
 
 public class Sidebar extends VBox {
 
@@ -33,9 +34,15 @@ public class Sidebar extends VBox {
     private final NotificationService notificationService =
             new NotificationService();
 
+    private final MessagingService messagingService =
+        new MessagingService();
+
     private ScheduledExecutorService notificationPoller;
 
     private Label unreadBadge;
+    private Label unreadMessagesBadge;
+
+    private int lastUnreadMessagesCount = -1;
 
     private int lastUnreadCount = -1;
     private boolean isBadgeAnimating = false;
@@ -110,8 +117,52 @@ public class Sidebar extends VBox {
         );
 
         Button claimsButton = createNavigationButton(
-            "✓   Claims", "Claims", activePage, onNavigate
+                "", "Claims", activePage, onNavigate
         );
+
+        // Claims button text
+        Label claimsText = new Label("✓   Claims");
+
+        claimsText.setStyle(
+                "-fx-text-fill: #D5E0D9;" +
+                "-fx-font-size: 13px;" +
+                "-fx-font-family: 'Segoe UI';"
+        );
+
+        // Unread messages badge
+        unreadMessagesBadge = new Label();
+
+        unreadMessagesBadge.setAlignment(Pos.CENTER);
+        unreadMessagesBadge.setMinSize(26, 22);
+        unreadMessagesBadge.setPadding(new Insets(2, 6, 2, 6));
+
+        unreadMessagesBadge.setStyle(
+                "-fx-background-color: #D6AA57;" +
+                "-fx-background-radius: 20;" +
+                "-fx-text-fill: #183D32;" +
+                "-fx-font-size: 11px;" +
+                "-fx-font-weight: bold;"
+        );
+
+        unreadMessagesBadge.setVisible(false);
+        unreadMessagesBadge.setManaged(false);
+
+        Region claimsBadgeSpacer = new Region();
+
+        HBox claimsContent = new HBox(
+                claimsText,
+                claimsBadgeSpacer,
+                unreadMessagesBadge
+        );
+
+        claimsContent.setAlignment(Pos.CENTER_LEFT);
+        claimsContent.setPrefWidth(185);
+
+        HBox.setHgrow(claimsBadgeSpacer, Priority.ALWAYS);
+
+        claimsButton.setGraphic(claimsContent);
+        claimsButton.setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
+        claimsButton.setAlignment(Pos.CENTER_LEFT);
 
         Button notificationsButton = createNavigationButton(
                 "", "Notifications", activePage, onNavigate
@@ -429,13 +480,13 @@ public class Sidebar extends VBox {
             return;
         }
 
+        // Refresh notification count
         try {
 
             int count = notificationService.countUnread(currentUser);
 
             Platform.runLater(() -> {
 
-                // Ignore updates from an old Sidebar.
                 if (unreadBadge.getScene() == null) {
                     return;
                 }
@@ -444,11 +495,67 @@ public class Sidebar extends VBox {
             });
 
         } catch (Exception e) {
+
             System.err.println(
-                "Could not refresh notification count: "
-                + e.getMessage()
+                    "Could not refresh notification count: "
+                    + e.getMessage()
             );
         }
+
+        // Refresh unread message count
+        try {
+
+            int count = messagingService.countUnreadMessages(currentUser);
+
+            Platform.runLater(() -> {
+
+                if (unreadMessagesBadge.getScene() == null) {
+                    return;
+                }
+
+                updateUnreadMessagesBadge(count);
+            });
+
+        } catch (Exception e) {
+
+            System.err.println(
+                    "Could not refresh unread message count: "
+                    + e.getMessage()
+            );
+        }
+    }
+
+    private void updateUnreadMessagesBadge(int count) {
+
+        int unread = Math.max(0, count);
+
+        if (unread == 0) {
+
+            unreadMessagesBadge.setVisible(false);
+            unreadMessagesBadge.setManaged(false);
+
+            unreadMessagesBadge.setScaleX(1);
+            unreadMessagesBadge.setScaleY(1);
+
+            lastUnreadMessagesCount = 0;
+
+            return;
+        }
+
+        unreadMessagesBadge.setText(
+                unread > 99 ? "99+" : String.valueOf(unread)
+        );
+
+        unreadMessagesBadge.setManaged(true);
+        unreadMessagesBadge.setVisible(true);
+
+        if (lastUnreadMessagesCount >= 0
+                && unread > lastUnreadMessagesCount) {
+
+            NotificationAnimation.playPulse(unreadMessagesBadge);
+        }
+
+        lastUnreadMessagesCount = unread;
     }
 
     private void updateUnreadBadge(int count) {

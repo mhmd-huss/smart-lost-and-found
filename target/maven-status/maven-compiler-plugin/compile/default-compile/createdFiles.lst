@@ -1,4 +1,5 @@
 com\smartlostfound\model\Notification.class
+com\smartlostfound\ui\MessagingScreen.class
 com\smartlostfound\ui\DashboardScreen$2.class
 com\smartlostfound\ui\PotentialMatchesScreen$2.class
 com\smartlostfound\ui\FoundItemsScreen$4.class
@@ -20,6 +21,7 @@ com\smartlostfound\ui\LostItemsScreen$5.class
 com\smartlostfound\dao\DashboardDAO.class
 com\smartlostfound\ui\NotificationsScreen$NotificationOperation.class
 com\smartlostfound\ui\ReportItemScreen$1.class
+com\smartlostfound\ui\FoundReportClaimsScreen$2.class
 com\smartlostfound\dao\MatchResultDAO.class
 com\smartlostfound\model\Claim.class
 com\smartlostfound\ui\LostItemsScreen$2.class
@@ -29,6 +31,7 @@ com\smartlostfound\ui\EditReportScreen$2.class
 com\smartlostfound\ui\FoundItemsScreen$2.class
 com\smartlostfound\ui\ProfileScreen$3.class
 com\smartlostfound\util\JsonValidator.class
+com\smartlostfound\model\Conversation.class
 com\smartlostfound\task\MatchingTask.class
 com\smartlostfound\service\MatchingService.class
 com\smartlostfound\ui\ClaimsScreen.class
@@ -37,12 +40,14 @@ com\smartlostfound\database\DatabaseConfig.class
 com\smartlostfound\ui\NotificationsScreen$2.class
 com\smartlostfound\model\User.class
 com\smartlostfound\ui\AdminClaimsScreen$1.class
+com\smartlostfound\ui\FoundReportClaimsScreen.class
 com\smartlostfound\ui\SavedSearchesScreen$1.class
 com\smartlostfound\ui\NotificationsScreen$3.class
 com\smartlostfound\ui\EditReportScreen$1.class
 com\smartlostfound\ui\FoundItemsScreen$1.class
 com\smartlostfound\ui\NotificationsScreen.class
 com\smartlostfound\service\NotificationService$1.class
+com\smartlostfound\dao\ConversationDAO.class
 com\smartlostfound\model\enums\ClaimStatus.class
 com\smartlostfound\model\ItemReport.class
 com\smartlostfound\service\SavedSearchService.class
@@ -55,11 +60,13 @@ com\smartlostfound\ui\SettingsScreen$1.class
 com\smartlostfound\security\PasswordUtil.class
 com\smartlostfound\service\DashboardService.class
 com\smartlostfound\ui\LostItemsScreen$4.class
+com\smartlostfound\ui\FoundReportClaimsScreen$1.class
 com\smartlostfound\ui\ProfileScreen.class
 com\smartlostfound\ui\ClaimSubmissionScreen.class
 com\smartlostfound\ui\LoginScreen.class
 com\smartlostfound\dao\UserDAO.class
 com\smartlostfound\util\JsonManager.class
+com\smartlostfound\service\MessagingService.class
 com\smartlostfound\dao\FavoriteReportDAO.class
 com\smartlostfound\ui\NotificationsScreen$4.class
 com\smartlostfound\dao\CategoryDAO.class
@@ -80,6 +87,7 @@ com\smartlostfound\ui\PotentialMatchesScreen.class
 com\smartlostfound\ui\ItemDetailsScreen$5.class
 com\smartlostfound\ui\Sidebar.class
 com\smartlostfound\ui\DashboardScreen$1.class
+com\smartlostfound\ui\MessagingScreen$3.class
 com\smartlostfound\ui\SettingsScreen$2.class
 com\smartlostfound\service\ClaimService$RunnableWithSQLException.class
 com\smartlostfound\model\LostReport.class
@@ -99,6 +107,7 @@ com\smartlostfound\app\DatabaseTest.class
 com\smartlostfound\model\enums\ItemStatus.class
 com\smartlostfound\ui\SettingsScreen$3.class
 com\smartlostfound\app\CategoryDaoTest.class
+com\smartlostfound\ui\MessagingScreen$2.class
 com\smartlostfound\service\FavoriteReportService.class
 com\smartlostfound\util\ImageLoader.class
 com\smartlostfound\dao\MatchResultDAO$1.class
@@ -115,12 +124,15 @@ com\smartlostfound\util\JsonManager$ExportData.class
 com\smartlostfound\service\UserService.class
 com\smartlostfound\service\ClaimService.class
 com\smartlostfound\app\AppSession.class
+com\smartlostfound\dao\MessageDAO.class
 com\smartlostfound\ui\ClaimsScreen$1.class
 com\smartlostfound\model\SavedSearch.class
 com\smartlostfound\service\ItemReportService.class
+com\smartlostfound\model\Message.class
 com\smartlostfound\ui\SettingsScreen$4.class
 com\smartlostfound\util\KeyboardNavigation.class
 com\smartlostfound\ui\EditReportScreen.class
+com\smartlostfound\ui\MessagingScreen$1.class
 com\smartlostfound\dao\UserPreferencesDAO.class
 com\smartlostfound\dao\ClaimDAO.class
 com\smartlostfound\ui\ItemDetailsScreen$3.class

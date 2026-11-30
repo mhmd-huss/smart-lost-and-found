@@ -7,10 +7,12 @@ C:\Users\husse\Desktop\SmartLostAndFound\smart-lost-and-found\src\main\java\com\
 C:\Users\husse\Desktop\SmartLostAndFound\smart-lost-and-found\src\main\java\com\smartlostfound\app\UserDAOTestHelper.java
 C:\Users\husse\Desktop\SmartLostAndFound\smart-lost-and-found\src\main\java\com\smartlostfound\dao\CategoryDAO.java
 C:\Users\husse\Desktop\SmartLostAndFound\smart-lost-and-found\src\main\java\com\smartlostfound\dao\ClaimDAO.java
+C:\Users\husse\Desktop\SmartLostAndFound\smart-lost-and-found\src\main\java\com\smartlostfound\dao\ConversationDAO.java
 C:\Users\husse\Desktop\SmartLostAndFound\smart-lost-and-found\src\main\java\com\smartlostfound\dao\DashboardDAO.java
 C:\Users\husse\Desktop\SmartLostAndFound\smart-lost-and-found\src\main\java\com\smartlostfound\dao\FavoriteReportDAO.java
 C:\Users\husse\Desktop\SmartLostAndFound\smart-lost-and-found\src\main\java\com\smartlostfound\dao\ItemReportDAO.java
 C:\Users\husse\Desktop\SmartLostAndFound\smart-lost-and-found\src\main\java\com\smartlostfound\dao\MatchResultDAO.java
+C:\Users\husse\Desktop\SmartLostAndFound\smart-lost-and-found\src\main\java\com\smartlostfound\dao\MessageDAO.java
 C:\Users\husse\Desktop\SmartLostAndFound\smart-lost-and-found\src\main\java\com\smartlostfound\dao\NotificationDAO.java
 C:\Users\husse\Desktop\SmartLostAndFound\smart-lost-and-found\src\main\java\com\smartlostfound\dao\SavedSearchDAO.java
 C:\Users\husse\Desktop\SmartLostAndFound\smart-lost-and-found\src\main\java\com\smartlostfound\dao\StatusHistoryDAO.java
@@ -20,6 +22,7 @@ C:\Users\husse\Desktop\SmartLostAndFound\smart-lost-and-found\src\main\java\com\
 C:\Users\husse\Desktop\SmartLostAndFound\smart-lost-and-found\src\main\java\com\smartlostfound\database\DatabaseConnection.java
 C:\Users\husse\Desktop\SmartLostAndFound\smart-lost-and-found\src\main\java\com\smartlostfound\model\Category.java
 C:\Users\husse\Desktop\SmartLostAndFound\smart-lost-and-found\src\main\java\com\smartlostfound\model\Claim.java
+C:\Users\husse\Desktop\SmartLostAndFound\smart-lost-and-found\src\main\java\com\smartlostfound\model\Conversation.java
 C:\Users\husse\Desktop\SmartLostAndFound\smart-lost-and-found\src\main\java\com\smartlostfound\model\DashboardActivity.java
 C:\Users\husse\Desktop\SmartLostAndFound\smart-lost-and-found\src\main\java\com\smartlostfound\model\DashboardStats.java
 C:\Users\husse\Desktop\SmartLostAndFound\smart-lost-and-found\src\main\java\com\smartlostfound\model\enums\ClaimStatus.java
@@ -31,6 +34,7 @@ C:\Users\husse\Desktop\SmartLostAndFound\smart-lost-and-found\src\main\java\com\
 C:\Users\husse\Desktop\SmartLostAndFound\smart-lost-and-found\src\main\java\com\smartlostfound\model\ItemReport.java
 C:\Users\husse\Desktop\SmartLostAndFound\smart-lost-and-found\src\main\java\com\smartlostfound\model\LostReport.java
 C:\Users\husse\Desktop\SmartLostAndFound\smart-lost-and-found\src\main\java\com\smartlostfound\model\MatchResult.java
+C:\Users\husse\Desktop\SmartLostAndFound\smart-lost-and-found\src\main\java\com\smartlostfound\model\Message.java
 C:\Users\husse\Desktop\SmartLostAndFound\smart-lost-and-found\src\main\java\com\smartlostfound\model\Notification.java
 C:\Users\husse\Desktop\SmartLostAndFound\smart-lost-and-found\src\main\java\com\smartlostfound\model\SavedSearch.java
 C:\Users\husse\Desktop\SmartLostAndFound\smart-lost-and-found\src\main\java\com\smartlostfound\model\StatusHistory.java
@@ -45,6 +49,7 @@ C:\Users\husse\Desktop\SmartLostAndFound\smart-lost-and-found\src\main\java\com\
 C:\Users\husse\Desktop\SmartLostAndFound\smart-lost-and-found\src\main\java\com\smartlostfound\service\ImageSimilarityService.java
 C:\Users\husse\Desktop\SmartLostAndFound\smart-lost-and-found\src\main\java\com\smartlostfound\service\ItemReportService.java
 C:\Users\husse\Desktop\SmartLostAndFound\smart-lost-and-found\src\main\java\com\smartlostfound\service\MatchingService.java
+C:\Users\husse\Desktop\SmartLostAndFound\smart-lost-and-found\src\main\java\com\smartlostfound\service\MessagingService.java
 C:\Users\husse\Desktop\SmartLostAndFound\smart-lost-and-found\src\main\java\com\smartlostfound\service\NotificationService.java
 C:\Users\husse\Desktop\SmartLostAndFound\smart-lost-and-found\src\main\java\com\smartlostfound\service\QRCodeService.java
 C:\Users\husse\Desktop\SmartLostAndFound\smart-lost-and-found\src\main\java\com\smartlostfound\service\SavedSearchService.java
@@ -62,11 +67,13 @@ C:\Users\husse\Desktop\SmartLostAndFound\smart-lost-and-found\src\main\java\com\
 C:\Users\husse\Desktop\SmartLostAndFound\smart-lost-and-found\src\main\java\com\smartlostfound\ui\EditReportScreen.java
 C:\Users\husse\Desktop\SmartLostAndFound\smart-lost-and-found\src\main\java\com\smartlostfound\ui\FavoritesScreen.java
 C:\Users\husse\Desktop\SmartLostAndFound\smart-lost-and-found\src\main\java\com\smartlostfound\ui\FoundItemsScreen.java
+C:\Users\husse\Desktop\SmartLostAndFound\smart-lost-and-found\src\main\java\com\smartlostfound\ui\FoundReportClaimsScreen.java
 C:\Users\husse\Desktop\SmartLostAndFound\smart-lost-and-found\src\main\java\com\smartlostfound\ui\ItemDetailsScreen.java
 C:\Users\husse\Desktop\SmartLostAndFound\smart-lost-and-found\src\main\java\com\smartlostfound\ui\LoginScreen.java
 C:\Users\husse\Desktop\SmartLostAndFound\smart-lost-and-found\src\main\java\com\smartlostfound\ui\LostItemsScreen.java
 C:\Users\husse\Desktop\SmartLostAndFound\smart-lost-and-found\src\main\java\com\smartlostfound\ui\MapLocationPicker.java
 C:\Users\husse\Desktop\SmartLostAndFound\smart-lost-and-found\src\main\java\com\smartlostfound\ui\MapLocationView.java
+C:\Users\husse\Desktop\SmartLostAndFound\smart-lost-and-found\src\main\java\com\smartlostfound\ui\MessagingScreen.java
 C:\Users\husse\Desktop\SmartLostAndFound\smart-lost-and-found\src\main\java\com\smartlostfound\ui\NotificationsScreen.java
 C:\Users\husse\Desktop\SmartLostAndFound\smart-lost-and-found\src\main\java\com\smartlostfound\ui\PotentialMatchesScreen.java
 C:\Users\husse\Desktop\SmartLostAndFound\smart-lost-and-found\src\main\java\com\smartlostfound\ui\ProfileScreen.java

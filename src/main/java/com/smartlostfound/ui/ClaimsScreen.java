@@ -460,7 +460,40 @@ public class ClaimsScreen {
 
         detailsButton.setOnAction(e -> showClaimDetails(claim));
 
-        HBox bottom = new HBox(10, status, detailsButton);
+        Button messageButton = new Button("Message");
+
+        messageButton.setPrefHeight(34);
+
+        messageButton.setStyle(
+            "-fx-background-color: #183D32;" +
+            "-fx-text-fill: white;" +
+            "-fx-background-radius: 6;" +
+            "-fx-font-size: 11px;" +
+            "-fx-cursor: hand;"
+        );
+
+        messageButton.setVisible(
+            claim.getStatus() == ClaimStatus.APPROVED
+        );
+
+        messageButton.setManaged(
+            claim.getStatus() == ClaimStatus.APPROVED
+        );
+
+        messageButton.setOnAction(e -> {
+
+            MessagingScreen messagingScreen =
+                    new MessagingScreen(stage, claim.getId());
+
+            stage.getScene().setRoot(messagingScreen.getView());
+        });
+
+        HBox bottom = new HBox(
+            10,
+            status,
+            messageButton,
+            detailsButton
+        );
         bottom.setAlignment(Pos.CENTER_RIGHT);
         HBox.setHgrow(status, Priority.ALWAYS);
 
