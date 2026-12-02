@@ -5,8 +5,12 @@ import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 
 import com.smartlostfound.dao.CategoryDAO;
 import com.smartlostfound.dao.ItemReportDAO;
@@ -110,6 +114,198 @@ public class ItemReportService {
                 reports.forEach(this::removePasswordHash);
 
                 return reports;
+        }
+
+        // =========================================
+        // DUPLICATE REPORT DETECTION
+        // =========================================
+
+        public List<DuplicateMatch> findPotentialDuplicates(
+                ItemReport candidate) throws SQLException {
+
+                if (candidate == null
+                        || candidate.getReportType() == null
+                        || candidate.getCategory() == null
+                        || candidate.getItemDate() == null) {
+                        return List.of();
+                }
+
+                List<ItemReport> existingReports =
+                        reportDAO.findByType(candidate.getReportType());
+
+                List<DuplicateMatch> matches = new ArrayList<>();
+
+                for (ItemReport existing : existingReports) {
+
+                        if (existing.getId() == candidate.getId()) {
+                                continue;
+                        }
+
+                        if (existing.getCategory() == null
+                                || existing.getCategory().getId()
+                                        != candidate.getCategory().getId()) {
+                                continue;
+                        }
+
+                        int score = calculateDuplicateScore(candidate, existing);
+
+                        // A moderate threshold keeps this as a warning,
+                        // not an automatic rejection.
+                        if (score >= 60) {
+                                removePasswordHash(existing);
+                                matches.add(new DuplicateMatch(existing, score));
+                        }
+                }
+
+                matches.sort(
+                        Comparator.comparingInt(DuplicateMatch::getSimilarity)
+                                .reversed()
+                );
+
+                return matches.size() > 5
+                        ? new ArrayList<>(matches.subList(0, 5))
+                        : matches;
+        }
+
+        private int calculateDuplicateScore(
+                ItemReport candidate,
+                ItemReport existing) {
+
+                double titleScore = textSimilarity(
+                        candidate.getTitle(), existing.getTitle()
+                );
+
+                double descriptionScore = textSimilarity(
+                        candidate.getDescription(), existing.getDescription()
+                );
+
+                double locationScore = textSimilarity(
+                        candidate.getLocation(), existing.getLocation()
+                );
+
+                long daysApart = Math.abs(
+                        candidate.getItemDate().toEpochDay()
+                                - existing.getItemDate().toEpochDay()
+                );
+
+                double dateScore = daysApart == 0 ? 100
+                        : daysApart <= 2 ? 80
+                        : daysApart <= 7 ? 55
+                        : daysApart <= 14 ? 25
+                        : 0;
+
+                List<Double> detailScores = new ArrayList<>();
+
+                addDetailScore(
+                        detailScores, candidate.getColor(), existing.getColor()
+                );
+                addDetailScore(
+                        detailScores, candidate.getBrand(), existing.getBrand()
+                );
+                addDetailScore(
+                        detailScores,
+                        candidate.getDistinguishingFeatures(),
+                        existing.getDistinguishingFeatures()
+                );
+
+                double detailsScore = detailScores.isEmpty()
+                        ? 50
+                        : detailScores.stream()
+                                .mapToDouble(Double::doubleValue)
+                                .average()
+                                .orElse(50);
+
+                double total = titleScore * 0.35
+                        + descriptionScore * 0.25
+                        + locationScore * 0.15
+                        + dateScore * 0.10
+                        + detailsScore * 0.15;
+
+                return (int) Math.round(total);
+        }
+
+        private void addDetailScore(
+                List<Double> scores,
+                String candidateValue,
+                String existingValue) {
+
+                if (candidateValue != null && !candidateValue.isBlank()
+                        && existingValue != null && !existingValue.isBlank()) {
+                        scores.add(textSimilarity(candidateValue, existingValue));
+                }
+        }
+
+        private double textSimilarity(String first, String second) {
+
+                String normalizedFirst = normalizeText(first);
+                String normalizedSecond = normalizeText(second);
+
+                if (normalizedFirst.isEmpty() || normalizedSecond.isEmpty()) {
+                        return 0;
+                }
+
+                if (normalizedFirst.equals(normalizedSecond)) {
+                        return 100;
+                }
+
+                if (normalizedFirst.contains(normalizedSecond)
+                        || normalizedSecond.contains(normalizedFirst)) {
+                        int shorter = Math.min(
+                                normalizedFirst.length(), normalizedSecond.length()
+                        );
+                        int longer = Math.max(
+                                normalizedFirst.length(), normalizedSecond.length()
+                        );
+                        return 65.0 + 35.0 * shorter / longer;
+                }
+
+                Set<String> firstWords = new HashSet<>(
+                        List.of(normalizedFirst.split("\\s+"))
+                );
+                Set<String> secondWords = new HashSet<>(
+                        List.of(normalizedSecond.split("\\s+"))
+                );
+
+                Set<String> intersection = new HashSet<>(firstWords);
+                intersection.retainAll(secondWords);
+
+                Set<String> union = new HashSet<>(firstWords);
+                union.addAll(secondWords);
+
+                return union.isEmpty()
+                        ? 0
+                        : 100.0 * intersection.size() / union.size();
+        }
+
+        private String normalizeText(String value) {
+
+                if (value == null) {
+                        return "";
+                }
+
+                return value.toLowerCase(Locale.ROOT)
+                        .replaceAll("[^\\p{L}\\p{N}]+", " ")
+                        .trim()
+                        .replaceAll("\\s+", " ");
+        }
+
+        public static final class DuplicateMatch {
+
+                private final ItemReport report;
+                private final int similarity;
+
+                public DuplicateMatch(ItemReport report, int similarity) {
+                        this.report = report;
+                        this.similarity = similarity;
+                }
+
+                public ItemReport getReport() {
+                        return report;
+                }
+
+                public int getSimilarity() {
+                        return similarity;
+                }
         }
 
         // =========================================

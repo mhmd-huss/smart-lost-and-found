@@ -4,6 +4,7 @@ package com.smartlostfound.ui;
 import java.io.File;
 import java.util.List;
 import java.util.Locale;
+import java.text.MessageFormat;
 
 import com.smartlostfound.util.KeyboardNavigation;
 
@@ -743,12 +744,10 @@ public class ReportItemScreen {
             return;
         }
 
-        // Save the selected report type before starting the task
         boolean isLostReport = lostRadio.isSelected();
 
-        // Capture form values
+        // Capture form values before starting the background task.
         String title = titleField.getText().trim();
-        // Convert the displayed label back to the database category name.
         String categoryName = getOriginalCategoryName(categoryBox.getValue());
         String color = colorField.getText().trim();
         String brand = brandField.getText().trim();
@@ -757,7 +756,6 @@ public class ReportItemScreen {
         String features = featuresArea.getText().trim();
         Double latitude = selectedLatitude;
         Double longitude = selectedLongitude;
-
         java.time.LocalDate itemDate = datePicker.getValue();
 
         String imagePath = selectedPhoto == null
@@ -769,13 +767,12 @@ public class ReportItemScreen {
             LanguageManager.get("report.submitting")
         );
 
-        // Perform database operations in the background
-        Task<Void> task = new Task<>() {
+        // First check for similar reports. No report is saved at this stage.
+        Task<ReportSubmissionCheck> checkTask = new Task<>() {
 
             @Override
-            protected Void call() throws Exception {
+            protected ReportSubmissionCheck call() throws Exception {
 
-                // Retrieve the selected category from the database
                 Category category = categoryService.findByName(categoryName)
                     .orElseThrow(() ->
                         new IllegalArgumentException(
@@ -783,7 +780,6 @@ public class ReportItemScreen {
                         )
                     );
 
-                // Create the correct report object
                 ItemReport report;
 
                 if (isLostReport) {
@@ -792,7 +788,6 @@ public class ReportItemScreen {
                     report = new FoundReport();
                 }
 
-                // Set report information
                 report.setTitle(title);
                 report.setCategory(category);
                 report.setColor(color);
@@ -805,19 +800,178 @@ public class ReportItemScreen {
                 report.setDistinguishingFeatures(features);
                 report.setImagePath(imagePath);
 
-                // Save through the service layer
-                itemReportService.createReport(report, currentUser);
+                List<ItemReportService.DuplicateMatch> duplicates =
+                    itemReportService.findPotentialDuplicates(report);
 
+                return new ReportSubmissionCheck(report, duplicates);
+            }
+        };
+
+        checkTask.setOnSucceeded(e -> {
+
+            ReportSubmissionCheck result = checkTask.getValue();
+
+            if (result == null || result.getDuplicates().isEmpty()) {
+                saveReport(result == null ? null : result.getReport(),
+                        currentUser, isLostReport);
+                return;
+            }
+
+            if (confirmDuplicateSubmission(result.getDuplicates())) {
+                saveReport(result.getReport(), currentUser, isLostReport);
+            } else {
+                resetSubmittingState();
+            }
+        });
+
+        checkTask.setOnFailed(e -> {
+
+            Throwable error = checkTask.getException();
+            resetSubmittingState();
+
+            showMessage(
+                LanguageManager.get("report.failed"),
+                error == null
+                    ? LanguageManager.get("report.unexpectedError")
+                    : error.getMessage()
+            );
+        });
+
+        Thread thread = new Thread(checkTask);
+        thread.setDaemon(true);
+        thread.start();
+    }
+
+    private boolean confirmDuplicateSubmission(
+            List<ItemReportService.DuplicateMatch> duplicates) {
+
+        StringBuilder details = new StringBuilder();
+
+        for (int i = 0; i < duplicates.size(); i++) {
+
+            ItemReportService.DuplicateMatch match = duplicates.get(i);
+            ItemReport existing = match.getReport();
+
+            String reportType = existing.getReportType()
+                    == com.smartlostfound.model.enums.ReportType.LOST
+                    ? LanguageManager.get("report.lostRadio")
+                    : LanguageManager.get("report.foundRadio");
+
+            String category = existing.getCategory() == null
+                    ? ""
+                    : translateCategoryName(existing.getCategory().getName());
+
+            String date = existing.getItemDate() == null
+                    ? ""
+                    : existing.getItemDate().toString();
+
+            String line = MessageFormat.format(
+                LanguageManager.get("report.duplicateMatchLine"),
+                match.getSimilarity(),
+                existing.getTitle(),
+                reportType,
+                category,
+                date,
+                existing.getLocation()
+            );
+
+            details.append(i + 1)
+                   .append(". ")
+                   .append(line)
+                   .append("\n\n");
+        }
+
+        Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+        alert.setTitle(LanguageManager.get("report.duplicateWarning"));
+        alert.setHeaderText(LanguageManager.get("report.duplicateHeader"));
+
+        Label introduction = new Label(
+            LanguageManager.get("report.duplicateMessage")
+        );
+        introduction.setWrapText(true);
+        introduction.setStyle(
+            "-fx-font-size: 13px;" +
+            "-fx-text-fill: #26352E;"
+        );
+
+        TextArea duplicateDetails = new TextArea(details.toString().trim());
+        duplicateDetails.setEditable(false);
+        duplicateDetails.setWrapText(true);
+        duplicateDetails.setFocusTraversable(false);
+        duplicateDetails.setPrefColumnCount(58);
+        duplicateDetails.setPrefRowCount(
+            Math.min(Math.max(duplicates.size() * 3, 5), 12)
+        );
+        duplicateDetails.setMaxWidth(Double.MAX_VALUE);
+        duplicateDetails.setStyle(
+            "-fx-font-size: 12px;" +
+            "-fx-control-inner-background: #FFFFFF;" +
+            "-fx-border-color: #DCE4DD;" +
+            "-fx-border-radius: 5;" +
+            "-fx-background-radius: 5;"
+        );
+
+        Label confirmation = new Label(
+            LanguageManager.get("report.duplicateContinue")
+        );
+        confirmation.setWrapText(true);
+        confirmation.setStyle(
+            "-fx-font-size: 13px;" +
+            "-fx-text-fill: #26352E;"
+        );
+
+        VBox content = new VBox(12, introduction, duplicateDetails, confirmation);
+        content.setPadding(new Insets(8, 4, 4, 4));
+        content.setPrefWidth(560);
+
+        alert.getDialogPane().setContent(content);
+        alert.getDialogPane().setPrefWidth(620);
+        alert.setResizable(true);
+
+        ButtonType cancelButton = new ButtonType(
+            LanguageManager.get("report.duplicateCancel"),
+            ButtonBar.ButtonData.CANCEL_CLOSE
+        );
+
+        ButtonType continueButton = new ButtonType(
+            LanguageManager.get("report.duplicateSubmitAnyway"),
+            ButtonBar.ButtonData.OK_DONE
+        );
+
+        alert.getButtonTypes().setAll(
+            cancelButton,
+            continueButton
+        );
+
+        return alert.showAndWait().orElse(cancelButton) == continueButton;
+    }
+
+    private void saveReport(
+            ItemReport report,
+            User currentUser,
+            boolean isLostReport) {
+
+        if (report == null) {
+            resetSubmittingState();
+            showMessage(
+                LanguageManager.get("report.failed"),
+                LanguageManager.get("report.unexpectedError")
+            );
+            return;
+        }
+
+        Task<Void> saveTask = new Task<>() {
+
+            @Override
+            protected Void call() throws Exception {
+                itemReportService.createReport(report, currentUser);
                 return null;
             }
         };
 
-        task.setOnSucceeded(e -> {
+        saveTask.setOnSucceeded(e -> {
 
-            submitting.set(false);
-            submitButton.setText(
-                LanguageManager.get("report.submit")
-            );
+            resetSubmittingState();
 
             showMessage(
                 LanguageManager.get("report.submitted"),
@@ -828,7 +982,6 @@ public class ReportItemScreen {
                 )
             );
 
-            // Navigate to the corresponding screen
             if (isLostReport) {
                 LostItemsScreen screen = new LostItemsScreen(stage);
                 stage.getScene().setRoot(screen.getView());
@@ -838,14 +991,10 @@ public class ReportItemScreen {
             }
         });
 
-        task.setOnFailed(e -> {
+        saveTask.setOnFailed(e -> {
 
-            submitting.set(false);
-            submitButton.setText(
-                LanguageManager.get("report.submit")
-            );
-
-            Throwable error = task.getException();
+            Throwable error = saveTask.getException();
+            resetSubmittingState();
 
             showMessage(
                 LanguageManager.get("report.failed"),
@@ -855,9 +1004,38 @@ public class ReportItemScreen {
             );
         });
 
-        Thread thread = new Thread(task);
+        Thread thread = new Thread(saveTask);
         thread.setDaemon(true);
         thread.start();
+    }
+
+    private void resetSubmittingState() {
+
+        submitting.set(false);
+        submitButton.setText(
+            LanguageManager.get("report.submit")
+        );
+    }
+
+    private static final class ReportSubmissionCheck {
+
+        private final ItemReport report;
+        private final List<ItemReportService.DuplicateMatch> duplicates;
+
+        private ReportSubmissionCheck(
+                ItemReport report,
+                List<ItemReportService.DuplicateMatch> duplicates) {
+            this.report = report;
+            this.duplicates = duplicates;
+        }
+
+        private ItemReport getReport() {
+            return report;
+        }
+
+        private List<ItemReportService.DuplicateMatch> getDuplicates() {
+            return duplicates;
+        }
     }
 
     private void clearForm() {
