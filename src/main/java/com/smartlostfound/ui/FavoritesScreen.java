@@ -9,9 +9,11 @@ import com.smartlostfound.model.ItemReport;
 import com.smartlostfound.model.User;
 import com.smartlostfound.service.FavoriteReportService;
 import com.smartlostfound.util.KeyboardNavigation;
+import com.smartlostfound.util.LanguageManager;
 
 import javafx.concurrent.Task;
 import javafx.geometry.Insets;
+import javafx.geometry.NodeOrientation;
 import javafx.geometry.Pos;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
@@ -43,6 +45,11 @@ public class FavoritesScreen {
 
         root = new BorderPane();
         root.setStyle("-fx-background-color: #F5F3EC;");
+        root.setNodeOrientation(
+            LanguageManager.isArabic()
+                ? NodeOrientation.RIGHT_TO_LEFT
+                : NodeOrientation.LEFT_TO_RIGHT
+        );
 
         Sidebar sidebar = new Sidebar(
             "Favorites",
@@ -54,7 +61,7 @@ public class FavoritesScreen {
         VBox content = new VBox(22);
         content.setPadding(new Insets(35, 40, 35, 40));
 
-        Label title = new Label("Favorite Reports");
+        Label title = new Label(LanguageManager.get("favorites.title"));
         title.setStyle(
             "-fx-font-size: 27px;" +
             "-fx-font-weight: bold;" +
@@ -62,7 +69,7 @@ public class FavoritesScreen {
         );
 
         Label subtitle = new Label(
-            "Keep the reports you are interested in close at hand."
+            LanguageManager.get("favorites.subtitle")
         );
         subtitle.setStyle(
             "-fx-font-size: 13px;" +
@@ -71,7 +78,7 @@ public class FavoritesScreen {
 
         VBox header = new VBox(7, title, subtitle);
 
-        countLabel = new Label("Loading favorites...");
+        countLabel = new Label(LanguageManager.get("favorites.loading"));
         countLabel.setStyle(
             "-fx-font-size: 12px;" +
             "-fx-text-fill: #78877F;"
@@ -114,8 +121,8 @@ public class FavoritesScreen {
 
         if (currentUser == null) {
             showMessage(
-                "Session Error",
-                "Please log in to view your favorite reports."
+                LanguageManager.get("favorites.sessionError"),
+                LanguageManager.get("favorites.loginRequired")
             );
             return;
         }
@@ -130,7 +137,7 @@ public class FavoritesScreen {
         task.setOnSucceeded(event -> displayFavorites(task.getValue()));
 
         task.setOnFailed(event -> {
-            countLabel.setText("Could not load favorite reports.");
+            countLabel.setText(LanguageManager.get("favorites.loadCountError"));
 
             Throwable error = task.getException();
             if (error != null) {
@@ -138,8 +145,8 @@ public class FavoritesScreen {
             }
 
             showMessage(
-                "Loading Failed",
-                "Could not load your favorite reports."
+                LanguageManager.get("favorites.loadingFailed"),
+                LanguageManager.get("favorites.loadError")
             );
         });
 
@@ -153,11 +160,10 @@ public class FavoritesScreen {
         favoritesContainer.getChildren().clear();
 
         if (reports == null || reports.isEmpty()) {
-            countLabel.setText("You have no favorite reports yet.");
+            countLabel.setText(LanguageManager.get("favorites.noneYet"));
 
             Label emptyLabel = new Label(
-                "No favorites yet. Browse Lost Items or Found Items " +
-                "and save reports that interest you."
+                LanguageManager.get("favorites.emptyDescription")
             );
 
             emptyLabel.setWrapText(true);
@@ -173,9 +179,10 @@ public class FavoritesScreen {
         }
 
         countLabel.setText(
-            reports.size() + (reports.size() == 1
-                ? " saved report"
-                : " saved reports")
+            java.text.MessageFormat.format(
+                LanguageManager.get("favorites.savedCount"),
+                reports.size()
+            )
         );
 
         for (ItemReport report : reports) {
@@ -188,6 +195,11 @@ public class FavoritesScreen {
     private VBox createFavoriteCard(ItemReport report) {
 
         VBox card = new VBox(12);
+        card.setNodeOrientation(
+            LanguageManager.isArabic()
+                ? NodeOrientation.RIGHT_TO_LEFT
+                : NodeOrientation.LEFT_TO_RIGHT
+        );
         card.setPrefWidth(310);
         card.setMinWidth(280);
         card.setPadding(new Insets(20));
@@ -200,8 +212,8 @@ public class FavoritesScreen {
         );
 
         String reportType = report instanceof FoundReport
-            ? "FOUND ITEM"
-            : "LOST ITEM";
+            ? LanguageManager.get("favorites.foundItem")
+            : LanguageManager.get("favorites.lostItem");
 
         Label typeLabel = new Label(reportType);
         typeLabel.setStyle(
@@ -224,7 +236,7 @@ public class FavoritesScreen {
         );
 
         Label location = new Label(
-            "Location: " + safeText(report.getLocation())
+            LanguageManager.get("favorites.location") + safeText(report.getLocation())
         );
         location.setWrapText(true);
         location.setStyle(
@@ -233,9 +245,9 @@ public class FavoritesScreen {
         );
 
         Label date = new Label(
-            "Date: " + (
+            LanguageManager.get("favorites.date") + (
                 report.getItemDate() == null
-                    ? "Not specified"
+                    ? LanguageManager.get("favorites.notSpecified")
                     : report.getItemDate().toString()
             )
         );
@@ -245,14 +257,14 @@ public class FavoritesScreen {
         );
 
         Label reference = new Label(
-            "Reference: " + safeText(report.getReferenceCode())
+            LanguageManager.get("favorites.reference") + safeText(report.getReferenceCode())
         );
         reference.setStyle(
             "-fx-font-size: 11px;" +
             "-fx-text-fill: #78877F;"
         );
 
-        Button viewButton = new Button("View Details");
+        Button viewButton = new Button(LanguageManager.get("favorites.viewDetails"));
         viewButton.setStyle(
             "-fx-background-color: #183D32;" +
             "-fx-text-fill: white;" +
@@ -273,7 +285,7 @@ public class FavoritesScreen {
             stage.getScene().setRoot(detailsScreen.getView());
         });
 
-        Button removeButton = new Button("Remove");
+        Button removeButton = new Button(LanguageManager.get("favorites.remove"));
         removeButton.setStyle(
             "-fx-background-color: #FCEEEE;" +
             "-fx-text-fill: #B54747;" +
@@ -287,7 +299,11 @@ public class FavoritesScreen {
         javafx.scene.layout.HBox actions =
             new javafx.scene.layout.HBox(10, viewButton, removeButton);
 
-        actions.setAlignment(Pos.CENTER_LEFT);
+        actions.setAlignment(
+            LanguageManager.isArabic()
+                ? Pos.CENTER_RIGHT
+                : Pos.CENTER_LEFT
+        );
 
         card.getChildren().addAll(
             typeLabel,
@@ -320,8 +336,8 @@ public class FavoritesScreen {
                 loadFavorites();
             } else {
                 showMessage(
-                    "Operation Failed",
-                    "This report could not be removed from favorites."
+                    LanguageManager.get("favorites.operationFailed"),
+                    LanguageManager.get("favorites.removeFailed")
                 );
             }
         });
@@ -334,8 +350,8 @@ public class FavoritesScreen {
             }
 
             showMessage(
-                "Operation Failed",
-                "Could not remove this favorite report."
+                LanguageManager.get("favorites.operationFailed"),
+                LanguageManager.get("favorites.removeError")
             );
         });
 
@@ -346,7 +362,7 @@ public class FavoritesScreen {
 
     private String safeText(String value) {
         return value == null || value.isBlank()
-            ? "Not specified"
+            ? LanguageManager.get("favorites.notSpecified")
             : value;
     }
 
@@ -423,8 +439,8 @@ public class FavoritesScreen {
 
             default:
                 showMessage(
-                    "Navigation",
-                    page + " screen is not available."
+                    LanguageManager.get("favorites.navigation"),
+                    page + LanguageManager.get("favorites.screenUnavailableSuffix")
                 );
         }
     }

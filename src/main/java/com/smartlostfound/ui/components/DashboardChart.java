@@ -20,6 +20,8 @@ import java.time.format.DateTimeFormatter;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.TreeMap;
+import com.smartlostfound.util.LanguageManager;
+import java.util.Locale;
 
 public class DashboardChart extends Region {
 
@@ -38,9 +40,6 @@ public class DashboardChart extends Region {
             new LinkedHashMap<>();
 
     private Timeline animation;
-
-    private static final DateTimeFormatter MONTH_FORMAT =
-            DateTimeFormatter.ofPattern("MMM");
 
     public DashboardChart() {
 
@@ -139,14 +138,13 @@ public class DashboardChart extends Region {
         double height = canvas.getHeight();
 
         if (width <= 0 || height <= 0) {
-            return;
+                return;
         }
 
         GraphicsContext gc = canvas.getGraphicsContext2D();
 
         gc.clearRect(0, 0, width, height);
 
-        // Chart dimensions
         double left = 42;
         double right = 15;
         double top = 35;
@@ -156,42 +154,42 @@ public class DashboardChart extends Region {
         double chartHeight = height - top - bottom;
 
         if (chartWidth <= 0 || chartHeight <= 0) {
-            return;
+                return;
         }
 
         drawLegend(gc, width);
 
         if (monthlyData.isEmpty()) {
 
-            gc.setFill(MUTED);
-            gc.setFont(Font.font("System", 13));
-            gc.fillText(
-                    "No monthly report data available yet.",
-                    left,
-                    height / 2
-            );
+                gc.setFill(MUTED);
+                gc.setFont(Font.font("System", 13));
 
-            return;
+                gc.fillText(
+                        LanguageManager.get("chart.noData"),
+                        left,
+                        height / 2
+                );
+
+                return;
         }
 
         int maximum = 0;
 
         for (int[] counts : monthlyData.values()) {
 
-            maximum = Math.max(
-                    maximum,
-                    Math.max(counts[0], counts[1])
-            );
+                maximum = Math.max(
+                        maximum,
+                        Math.max(counts[0], counts[1])
+                );
         }
 
-        // Give the chart some breathing room.
         int axisMaximum = Math.max(
                 5,
                 (int) Math.ceil(maximum / 5.0) * 5
         );
 
         if (axisMaximum == maximum) {
-            axisMaximum += 5;
+                axisMaximum += 5;
         }
 
         drawGrid(
@@ -211,34 +209,42 @@ public class DashboardChart extends Region {
                 chartHeight,
                 axisMaximum
         );
-    }
+     }
 
     // =========================================
     // LEGEND
     // =========================================
 
     private void drawLegend(
-            GraphicsContext gc,
-            double width) {
+                        GraphicsContext gc,
+                        double width) {
 
-        double startX = Math.max(45, width - 175);
+                double startX = Math.max(45, width - 175);
 
-        gc.setFont(Font.font("System", FontWeight.NORMAL, 11));
+                gc.setFont(Font.font("System", FontWeight.NORMAL, 11));
 
-        // Lost reports
-        gc.setFill(FOREST);
-        gc.fillRoundRect(startX, 10, 9, 9, 3, 3);
+                // Lost reports
+                gc.setFill(FOREST);
+                gc.fillRoundRect(startX, 10, 9, 9, 3, 3);
 
-        gc.setFill(TEXT);
-        gc.fillText("Lost", startX + 15, 19);
+                gc.setFill(TEXT);
+                gc.fillText(
+                        LanguageManager.get("chart.lost"),
+                        startX + 15,
+                        19
+                );
 
-        // Found reports
-        gc.setFill(GOLD);
-        gc.fillRoundRect(startX + 65, 10, 9, 9, 3, 3);
+                // Found reports
+                gc.setFill(GOLD);
+                gc.fillRoundRect(startX + 65, 10, 9, 9, 3, 3);
 
-        gc.setFill(TEXT);
-        gc.fillText("Found", startX + 80, 19);
-    }
+                gc.setFill(TEXT);
+                gc.fillText(
+                        LanguageManager.get("chart.found"),
+                        startX + 80,
+                        19
+                );
+        }
 
     // =========================================
     // GRID AND Y-AXIS
@@ -288,82 +294,89 @@ public class DashboardChart extends Region {
     // =========================================
 
     private void drawBars(
-            GraphicsContext gc,
-            double left,
-            double top,
-            double chartWidth,
-            double chartHeight,
-            int maximum) {
+                        GraphicsContext gc,
+                        double left,
+                        double top,
+                        double chartWidth,
+                        double chartHeight,
+                        int maximum) {
 
-        int count = monthlyData.size();
+                int count = monthlyData.size();
 
-        double groupWidth = chartWidth / count;
+                double groupWidth = chartWidth / count;
 
-        double barWidth = Math.min(
-                19,
-                groupWidth * 0.27
-        );
+                double barWidth = Math.min(
+                        19,
+                        groupWidth * 0.27
+                );
 
-        double progress = animationProgress.get();
+                double progress = animationProgress.get();
 
-        int index = 0;
+                Locale locale = Locale.forLanguageTag(
+                        LanguageManager.getCurrentLanguage()
+                );
 
-        for (Map.Entry<YearMonth, int[]> entry :
-                monthlyData.entrySet()) {
+                DateTimeFormatter monthFormat =
+                        DateTimeFormatter.ofPattern("MMM", locale);
 
-            YearMonth month = entry.getKey();
+                int index = 0;
 
-            int lost = entry.getValue()[0];
-            int found = entry.getValue()[1];
+                for (Map.Entry<YearMonth, int[]> entry :
+                        monthlyData.entrySet()) {
 
-            double centerX =
-                    left + groupWidth * (index + 0.5);
+                        YearMonth month = entry.getKey();
 
-            double lostHeight =
-                    (lost / (double) maximum)
-                            * chartHeight * progress;
+                        int lost = entry.getValue()[0];
+                        int found = entry.getValue()[1];
 
-            double foundHeight =
-                    (found / (double) maximum)
-                            * chartHeight * progress;
+                        double centerX =
+                                left + groupWidth * (index + 0.5);
 
-            // Lost report bar
-            gc.setFill(FOREST);
+                        double lostHeight =
+                                (lost / (double) maximum)
+                                        * chartHeight * progress;
 
-            gc.fillRoundRect(
-                    centerX - barWidth - 2,
-                    top + chartHeight - lostHeight,
-                    barWidth,
-                    lostHeight,
-                    7,
-                    7
-            );
+                        double foundHeight =
+                                (found / (double) maximum)
+                                        * chartHeight * progress;
 
-            // Found report bar
-            gc.setFill(GOLD);
+                        // Lost report bar
+                        gc.setFill(FOREST);
 
-            gc.fillRoundRect(
-                    centerX + 2,
-                    top + chartHeight - foundHeight,
-                    barWidth,
-                    foundHeight,
-                    7,
-                    7
-            );
+                        gc.fillRoundRect(
+                                centerX - barWidth - 2,
+                                top + chartHeight - lostHeight,
+                                barWidth,
+                                lostHeight,
+                                7,
+                                7
+                        );
 
-            // Month label
-            gc.setFill(MUTED);
-            gc.setFont(Font.font("System", 10));
+                        // Found report bar
+                        gc.setFill(GOLD);
 
-            gc.fillText(
-                    month.format(MONTH_FORMAT),
-                    centerX,
-                    top + chartHeight + 22
-            );
+                        gc.fillRoundRect(
+                                centerX + 2,
+                                top + chartHeight - foundHeight,
+                                barWidth,
+                                foundHeight,
+                                7,
+                                7
+                        );
 
-            index++;
+                        // Month label
+                        gc.setFill(MUTED);
+                        gc.setFont(Font.font("System", 10));
+
+                        gc.fillText(
+                                month.format(monthFormat),
+                                centerX,
+                                top + chartHeight + 22
+                        );
+
+                        index++;
+                }
         }
-    }
 
     // =========================================
     // RESIZE

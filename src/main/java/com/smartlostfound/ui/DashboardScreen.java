@@ -39,6 +39,8 @@ import java.time.Duration;
 import com.smartlostfound.model.UserPreferences;
 import com.smartlostfound.service.UserPreferencesService;
 import com.smartlostfound.task.StatisticsTask;
+import com.smartlostfound.util.LanguageManager;
+import java.text.MessageFormat;
 
 public class DashboardScreen {
 
@@ -78,13 +80,17 @@ public class DashboardScreen {
         createUI();
     }
 
+    
     private void createUI() {
 
-        // Main layout
         root = new BorderPane();
 
-        root.setStyle(
-            "-fx-background-color: #F5F3EC;"
+        root.setStyle("-fx-background-color: #F5F3EC;");
+
+        root.setNodeOrientation(
+            LanguageManager.isArabic()
+                ? javafx.geometry.NodeOrientation.RIGHT_TO_LEFT
+                : javafx.geometry.NodeOrientation.LEFT_TO_RIGHT
         );
 
         // Sidebar
@@ -93,19 +99,29 @@ public class DashboardScreen {
             page -> handleNavigation(page)
         );
 
+        // BorderPane mirrors its left/right slots under RTL orientation.
+        // Use the logical left slot so the sidebar appears on the visual right.
         root.setLeft(sidebar);
 
         // Main content
         dashboardContent = new VBox(25);
 
+        dashboardContent.setNodeOrientation(
+            LanguageManager.isArabic()
+                ? javafx.geometry.NodeOrientation.RIGHT_TO_LEFT
+                : javafx.geometry.NodeOrientation.LEFT_TO_RIGHT
+        );
+
         dashboardContent.setPadding(
-                new Insets(35, 40, 35, 40)
+            new Insets(35, 40, 35, 40)
         );
 
         // Header
         VBox header = new VBox(7);
 
-        Label title = new Label("Dashboard");
+        Label title = new Label(
+            LanguageManager.get("dashboard.title")
+        );
 
         title.setStyle(
             "-fx-text-fill: #183D32;" +
@@ -119,7 +135,10 @@ public class DashboardScreen {
                 .split("\\s+")[0];
 
         Label subtitle = new Label(
-                "Welcome back, " + firstName + "!"
+            MessageFormat.format(
+                LanguageManager.get("dashboard.welcome"),
+                firstName
+            )
         );
 
         subtitle.setStyle(
@@ -133,35 +152,39 @@ public class DashboardScreen {
         statistics = new HBox(18);
 
         VBox lostCard = createStatCard(
-                "Lost Items",
-                "...",
-                "Items reported lost",
-                "#D6AA57"
+            "Lost Items",
+            "...",
+            "Items reported lost",
+            "#D6AA57"
         );
+
         lostValueLabel = getStatValueLabel(lostCard);
 
         VBox foundCard = createStatCard(
-                "Found Items",
-                "...",
-                "Items reported found",
-                "#245747"
+            "Found Items",
+            "...",
+            "Items reported found",
+            "#245747"
         );
+
         foundValueLabel = getStatValueLabel(foundCard);
 
         VBox returnedCard = createStatCard(
-                "Successful Returns",
-                "...",
-                "Items reunited",
-                "#438B70"
+            "Successful Returns",
+            "...",
+            "Items reunited",
+            "#438B70"
         );
+
         returnedValueLabel = getStatValueLabel(returnedCard);
 
         VBox claimsCard = createStatCard(
-                "Pending Claims",
-                "...",
-                "Awaiting review",
-                "#C58C43"
+            "Pending Claims",
+            "...",
+            "Awaiting review",
+            "#C58C43"
         );
+
         claimsValueLabel = getStatValueLabel(claimsCard);
 
         statistics.getChildren().addAll(
@@ -171,7 +194,6 @@ public class DashboardScreen {
             claimsCard
         );
 
-        // Allow cards to share available width
         HBox.setHgrow(lostCard, Priority.ALWAYS);
         HBox.setHgrow(foundCard, Priority.ALWAYS);
         HBox.setHgrow(returnedCard, Priority.ALWAYS);
@@ -180,12 +202,10 @@ public class DashboardScreen {
         // Lower section
         lowerSection = new HBox(20);
 
-        // Chart
         chartCard = createChartCard();
 
         HBox.setHgrow(chartCard, Priority.ALWAYS);
 
-        // Recent activity
         activityCard = createActivityCard();
 
         activityCard.setPrefWidth(300);
@@ -206,7 +226,9 @@ public class DashboardScreen {
         ScrollPane scrollPane = new ScrollPane(dashboardContent);
 
         scrollPane.setFitToWidth(true);
-        scrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        scrollPane.setHbarPolicy(
+            ScrollPane.ScrollBarPolicy.NEVER
+        );
 
         scrollPane.setStyle(
             "-fx-background: #F5F3EC;" +
@@ -221,12 +243,15 @@ public class DashboardScreen {
             List.copyOf(sidebar.getNavigationButtons())
         );
 
+        // Preserve background loading and saved preferences
         loadDashboardData();
         loadRecentActivities();
         loadDisplayPreferences();
     }
 
+
     // Create a statistics card
+    
     private VBox createStatCard(
         String title,
         String value,
@@ -234,11 +259,42 @@ public class DashboardScreen {
         String accentColor
     ) {
 
+        String titleKey;
+        String descriptionKey;
+
+        switch (title) {
+            case "Lost Items" -> {
+                titleKey = "dashboard.lostItems";
+                descriptionKey = "dashboard.lostDescription";
+            }
+            case "Found Items" -> {
+                titleKey = "dashboard.foundItems";
+                descriptionKey = "dashboard.foundDescription";
+            }
+            case "Successful Returns" -> {
+                titleKey = "dashboard.successfulReturns";
+                descriptionKey = "dashboard.returnedDescription";
+            }
+            case "Pending Claims" -> {
+                titleKey = "dashboard.pendingClaims";
+                descriptionKey = "dashboard.claimsDescription";
+            }
+            default -> {
+                titleKey = title;
+                descriptionKey = description;
+            }
+        }
+
         VBox card = new VBox(12);
 
         card.setPadding(new Insets(20));
-
         card.setMaxWidth(Double.MAX_VALUE);
+
+        card.setNodeOrientation(
+            LanguageManager.isArabic()
+                ? javafx.geometry.NodeOrientation.RIGHT_TO_LEFT
+                : javafx.geometry.NodeOrientation.LEFT_TO_RIGHT
+        );
 
         card.setStyle(
             "-fx-background-color: white;" +
@@ -248,11 +304,8 @@ public class DashboardScreen {
             "-fx-border-width: 1px;"
         );
 
-        // Accent indicator
         Region indicator = new Region();
-
         indicator.setPrefSize(35, 4);
-
         indicator.setMaxSize(35, 4);
 
         indicator.setStyle(
@@ -260,8 +313,9 @@ public class DashboardScreen {
             "-fx-background-radius: 5;"
         );
 
-        // Title
-        Label titleLabel = new Label(title);
+        Label titleLabel = new Label(
+            LanguageManager.get(titleKey)
+        );
 
         titleLabel.setStyle(
             "-fx-text-fill: #78877F;" +
@@ -269,7 +323,6 @@ public class DashboardScreen {
             "-fx-font-family: 'Segoe UI';"
         );
 
-        // Value
         Label valueLabel = new Label(value);
 
         valueLabel.setStyle(
@@ -279,8 +332,9 @@ public class DashboardScreen {
             "-fx-font-family: 'Segoe UI';"
         );
 
-        // Description
-        Label descriptionLabel = new Label(description);
+        Label descriptionLabel = new Label(
+            LanguageManager.get(descriptionKey)
+        );
 
         descriptionLabel.setStyle(
             "-fx-text-fill: #9AA69F;" +
@@ -298,12 +352,20 @@ public class DashboardScreen {
         return card;
     }
 
+
     // Create the chart section
+    
     private VBox createChartCard() {
 
         VBox card = new VBox(18);
 
         card.setPadding(new Insets(22));
+
+        card.setNodeOrientation(
+            LanguageManager.isArabic()
+                ? javafx.geometry.NodeOrientation.RIGHT_TO_LEFT
+                : javafx.geometry.NodeOrientation.LEFT_TO_RIGHT
+        );
 
         card.setStyle(
             "-fx-background-color: white;" +
@@ -313,7 +375,9 @@ public class DashboardScreen {
             "-fx-border-width: 1px;"
         );
 
-        Label title = new Label("Monthly Reports");
+        Label title = new Label(
+            LanguageManager.get("dashboard.monthlyReports")
+        );
 
         title.setStyle(
             "-fx-text-fill: #183D32;" +
@@ -322,8 +386,10 @@ public class DashboardScreen {
         );
 
         Label subtitle = new Label(
-            "Lost and found reports over the last six months."
+            LanguageManager.get("dashboard.monthlyDescription")
         );
+
+        subtitle.setWrapText(true);
 
         subtitle.setStyle(
             "-fx-text-fill: #78877F;" +
@@ -347,12 +413,20 @@ public class DashboardScreen {
         return card;
     }
 
+
     // Create recent activity section
+    
     private VBox createActivityCard() {
 
         VBox card = new VBox(18);
 
         card.setPadding(new Insets(22));
+
+        card.setNodeOrientation(
+            LanguageManager.isArabic()
+                ? javafx.geometry.NodeOrientation.RIGHT_TO_LEFT
+                : javafx.geometry.NodeOrientation.LEFT_TO_RIGHT
+        );
 
         card.setStyle(
             "-fx-background-color: white;" +
@@ -362,7 +436,9 @@ public class DashboardScreen {
             "-fx-border-width: 1px;"
         );
 
-        Label title = new Label("Recent Activity");
+        Label title = new Label(
+            LanguageManager.get("dashboard.recentActivity")
+        );
 
         title.setStyle(
             "-fx-text-fill: #183D32;" +
@@ -372,10 +448,13 @@ public class DashboardScreen {
 
         activityEntries = new VBox(17);
 
-        Label loadingLabel = new Label("Loading recent activity...");
+        Label loadingLabel = new Label(
+            LanguageManager.get("dashboard.loadingActivity")
+        );
+
         loadingLabel.setStyle(
-                "-fx-text-fill: #78877F;" +
-                "-fx-font-size: 11px;"
+            "-fx-text-fill: #78877F;" +
+            "-fx-font-size: 11px;"
         );
 
         activityEntries.getChildren().add(loadingLabel);
@@ -388,16 +467,55 @@ public class DashboardScreen {
         return card;
     }
 
+
     // Create one activity entry
+    
     private VBox createActivity(
         String activity,
         String item,
         String time
     ) {
 
+        String activityKey;
+
+        switch (activity) {
+            case "New lost item reported" ->
+                activityKey = "dashboard.newLost";
+
+            case "New found item reported" ->
+                activityKey = "dashboard.newFound";
+
+            case "Claim submitted" ->
+                activityKey = "dashboard.claimSubmitted";
+
+            case "Claim approved" ->
+                activityKey = "dashboard.claimApproved";
+
+            case "Claim rejected" ->
+                activityKey = "dashboard.claimRejected";
+
+            case "Claim reviewed" ->
+                activityKey = "dashboard.claimReviewed";
+
+            case "Item successfully returned" ->
+                activityKey = "dashboard.itemReturned";
+
+            default -> activityKey = null;
+        }
+
+        String displayedActivity = activityKey == null
+                ? activity
+                : LanguageManager.get(activityKey);
+
         VBox entry = new VBox(5);
 
-        Label activityLabel = new Label(activity);
+        entry.setNodeOrientation(
+            LanguageManager.isArabic()
+                ? javafx.geometry.NodeOrientation.RIGHT_TO_LEFT
+                : javafx.geometry.NodeOrientation.LEFT_TO_RIGHT
+        );
+
+        Label activityLabel = new Label(displayedActivity);
 
         activityLabel.setStyle(
             "-fx-text-fill: #29483C;" +
@@ -427,6 +545,7 @@ public class DashboardScreen {
 
         return entry;
     }
+
 
     private void showMessage(String title, String message) {
 
@@ -555,8 +674,8 @@ public class DashboardScreen {
             Throwable error = task.getException();
 
             showMessage(
-                    "Dashboard Error",
-                    "Could not load dashboard statistics from the database."
+                LanguageManager.get("dashboard.error"),
+                LanguageManager.get("dashboard.statisticsError")
             );
 
             if (error != null) {
@@ -618,7 +737,7 @@ public class DashboardScreen {
             if (activities.isEmpty()) {
 
                 Label emptyLabel = new Label(
-                        "No recent activity yet."
+                    LanguageManager.get("dashboard.noActivity")
                 );
 
                 emptyLabel.setStyle(
@@ -647,7 +766,7 @@ public class DashboardScreen {
             activityEntries.getChildren().clear();
 
             Label errorLabel = new Label(
-                    "Could not load recent activity."
+                LanguageManager.get("dashboard.activityError")
             );
 
             errorLabel.setStyle(
@@ -666,42 +785,55 @@ public class DashboardScreen {
     }
 
     
+    
     private String formatRelativeTime(LocalDateTime time) {
 
         if (time == null) {
-            return "Unknown time";
+            return LanguageManager.get("dashboard.unknownTime");
         }
 
         Duration duration = Duration.between(
-                time,
-                LocalDateTime.now()
+            time,
+            LocalDateTime.now()
         );
 
         long minutes = duration.toMinutes();
 
         if (minutes < 1) {
-            return "Just now";
+            return LanguageManager.get("dashboard.justNow");
         }
 
         if (minutes < 60) {
-            return minutes + (minutes == 1
-                    ? " minute ago"
-                    : " minutes ago");
+
+            String key = minutes == 1
+                    ? "dashboard.minuteAgo"
+                    : "dashboard.minutesAgo";
+
+            return MessageFormat.format(
+                LanguageManager.get(key),
+                minutes
+            );
         }
 
         long hours = duration.toHours();
 
         if (hours < 24) {
-            return hours + (hours == 1
-                    ? " hour ago"
-                    : " hours ago");
+
+            String key = hours == 1
+                    ? "dashboard.hourAgo"
+                    : "dashboard.hoursAgo";
+
+            return MessageFormat.format(
+                LanguageManager.get(key),
+                hours
+            );
         }
 
-        // Use the selected date format after 24 hours.
         return time.format(
-                DateTimeFormatter.ofPattern(dateFormatPattern)
+            DateTimeFormatter.ofPattern(dateFormatPattern)
         );
     }
+
 
 
     private void loadDisplayPreferences() {

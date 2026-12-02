@@ -42,6 +42,9 @@ import javafx.stage.FileChooser;
 import com.google.zxing.WriterException;
 import com.smartlostfound.service.QRCodeService;
 import com.smartlostfound.service.FavoriteReportService;
+import javafx.geometry.NodeOrientation;
+import javafx.scene.Parent;
+import com.smartlostfound.util.LanguageManager;
 
 public class ItemDetailsScreen {
 
@@ -418,7 +421,7 @@ public class ItemDetailsScreen {
             stage.getScene().setRoot(screen.getView());
         });
 
-        Button favoriteButton = new Button("♡ Save to Favorites");
+        Button favoriteButton = new Button(LanguageManager.get("details.favoriteSave"));
 
         favoriteButton.setPrefSize(165, 42);
 
@@ -529,6 +532,19 @@ public class ItemDetailsScreen {
 
         root.setCenter(scrollPane);
 
+        // Apply the selected language to the complete screen.
+        root.setNodeOrientation(
+            LanguageManager.isArabic()
+                ? NodeOrientation.RIGHT_TO_LEFT
+                : NodeOrientation.LEFT_TO_RIGHT
+        );
+
+        // ScrollPane stores its content as a property rather than as a
+        // normal child in the scene graph. Translate the content directly;
+        // translating only the root would miss most of this screen.
+        applyTranslations(content);
+        applyTranslations(root);
+
         // Keyboard navigation
         KeyboardNavigation.enable(
             root,
@@ -622,13 +638,18 @@ public class ItemDetailsScreen {
 
         FileChooser fileChooser = new FileChooser();
 
-        fileChooser.setTitle("Save Report QR Code");
+        fileChooser.setTitle(
+            LanguageManager.get("details.saveQRTitle")
+        );
         fileChooser.setInitialFileName(
             report.getReferenceCode() + ".png"
         );
 
         fileChooser.getExtensionFilters().add(
-            new FileChooser.ExtensionFilter("PNG Image", "*.png")
+            new FileChooser.ExtensionFilter(
+                LanguageManager.get("details.pngImage"),
+                "*.png"
+            )
         );
 
         File file = fileChooser.showSaveDialog(stage);
@@ -733,8 +754,8 @@ public class ItemDetailsScreen {
 
         favoriteButton.setText(
             isFavorite
-                ? "♥ Remove from Favorites"
-                : "♡ Save to Favorites"
+                ? LanguageManager.get("details.favoriteRemove")
+                : LanguageManager.get("details.favoriteSave")
         );
 
         favoriteButton.setStyle(
@@ -759,7 +780,7 @@ public class ItemDetailsScreen {
         User reporter = report.getReporter();
 
         if (reporter == null) {
-            reporterNameValue.setText("Unknown");
+            reporterNameValue.setText(tr("Unknown"));
             return;
         }
 
@@ -800,7 +821,7 @@ public class ItemDetailsScreen {
 
             } else {
 
-                reporterNameValue.setText("Private User");
+                reporterNameValue.setText(tr("Private User"));
             }
         });
 
@@ -808,7 +829,7 @@ public class ItemDetailsScreen {
 
             // Fail closed: do not expose the name if privacy
             // preferences could not be retrieved.
-            reporterNameValue.setText("Private User");
+            reporterNameValue.setText(tr("Private User"));
 
             task.getException().printStackTrace();
         });
@@ -955,9 +976,9 @@ public class ItemDetailsScreen {
     private void showMessage(String title, String message) {
 
         Alert alert = new Alert(Alert.AlertType.INFORMATION);
-        alert.setTitle(title);
+        alert.setTitle(tr(title));
         alert.setHeaderText(null);
-        alert.setContentText(message);
+        alert.setContentText(tr(message));
         alert.showAndWait();
     }
 
@@ -993,22 +1014,22 @@ public class ItemDetailsScreen {
 
     private String safeText(String value) {
         return value == null || value.isBlank()
-            ? "Not specified"
+            ? tr("Not specified")
             : value;
     }
 
     private String formatStatus(ItemReport report) {
 
         if (report.getStatus() == null) {
-            return "Unknown";
+            return tr("Unknown");
         }
 
         return switch (report.getStatus()) {
-            case OPEN -> "Open";
-            case MATCHED -> "Matched";
-            case CLAIM_PENDING -> "Claim Pending";
-            case RETURNED -> "Returned";
-            case CLOSED -> "Closed";
+            case OPEN -> tr("Open");
+            case MATCHED -> tr("Matched");
+            case CLAIM_PENDING -> tr("Claim Pending");
+            case RETURNED -> tr("Returned");
+            case CLOSED -> tr("Closed");
         };
     }
 
@@ -1016,10 +1037,10 @@ public class ItemDetailsScreen {
 
         Alert confirmation = new Alert(Alert.AlertType.CONFIRMATION);
 
-        confirmation.setTitle("Delete Report");
-        confirmation.setHeaderText("Delete this report?");
+        confirmation.setTitle(tr("Delete Report"));
+        confirmation.setHeaderText(tr("Delete this report?"));
         confirmation.setContentText(
-            "This action cannot be undone. Are you sure you want to continue?"
+            tr("This action cannot be undone. Are you sure you want to continue?")
         );
 
         Optional<ButtonType> result = confirmation.showAndWait();
@@ -1083,6 +1104,125 @@ public class ItemDetailsScreen {
         Thread thread = new Thread(task, "delete-report-task");
         thread.setDaemon(true);
         thread.start();
+    }
+
+    private void applyTranslations(Parent parent) {
+
+        for (javafx.scene.Node node : parent.getChildrenUnmodifiable()) {
+
+            if (node instanceof Label label) {
+                label.setText(tr(label.getText()));
+            }
+
+            if (node instanceof Button button) {
+                button.setText(tr(button.getText()));
+            }
+
+            if (node instanceof Parent child) {
+                applyTranslations(child);
+            }
+        }
+    }
+
+    private String tr(String text) {
+
+        if (text == null) {
+            return null;
+        }
+
+        if (text.startsWith("<  Back to ")) {
+            String page = text.substring("<  Back to ".length());
+
+            return LanguageManager.get("details.back") + " " +
+                LanguageManager.get(
+                    page.equals("Found Items")
+                        ? "details.foundItems"
+                        : "details.lostItems"
+                );
+        }
+
+        if (text.startsWith("Could not save the QR code: ")) {
+            return LanguageManager.get("details.qrSaveError") +
+                text.substring("Could not save the QR code: ".length());
+        }
+
+        return switch (text) {
+            case "Item Details" -> LanguageManager.get("details.title");
+            case "View the complete information about this reported item." ->
+                LanguageManager.get("details.subtitle");
+            case "Uncategorized" -> LanguageManager.get("details.uncategorized");
+            case "Description" -> LanguageManager.get("details.description");
+            case "Item Information" -> LanguageManager.get("details.information");
+            case "Date Found" -> LanguageManager.get("details.dateFound");
+            case "Date Lost" -> LanguageManager.get("details.dateLost");
+            case "Not specified" -> LanguageManager.get("details.notSpecified");
+            case "Color" -> LanguageManager.get("details.color");
+            case "Brand" -> LanguageManager.get("details.brand");
+            case "Location" -> LanguageManager.get("details.location");
+            case "Report Type" -> LanguageManager.get("details.reportType");
+            case "Found Item" -> LanguageManager.get("details.foundItem");
+            case "Lost Item" -> LanguageManager.get("details.lostItem");
+            case "Reported By" -> LanguageManager.get("details.reportedBy");
+            case "Loading..." -> LanguageManager.get("details.loading");
+            case "Approximate Location" ->
+                LanguageManager.get("details.approximateLocation");
+            case "Distinguishing Features" ->
+                LanguageManager.get("details.features");
+            case "Report Reference & QR Code" ->
+                LanguageManager.get("details.qrSection");
+            case "Could not generate QR code." ->
+                LanguageManager.get("details.qrError");
+            case "Scan this QR code using your phone camera to view the report details." ->
+                LanguageManager.get("details.qrExplanation");
+            case "Save QR Code" -> LanguageManager.get("details.saveQR");
+            case "Edit Report" -> LanguageManager.get("details.edit");
+            case "Delete Report" -> LanguageManager.get("details.delete");
+            case "Submit a Claim" -> LanguageManager.get("details.submitClaim");
+            case "View Claims" -> LanguageManager.get("details.viewClaims");
+            case "Report an Issue" -> LanguageManager.get("details.reportIssue");
+            case "The reporting functionality will be implemented later." ->
+                LanguageManager.get("details.reportIssueMessage");
+            case "Unknown" -> LanguageManager.get("details.unknown");
+            case "Private User" -> LanguageManager.get("details.privateUser");
+            case "Open" -> LanguageManager.get("details.statusOpen");
+            case "Matched" -> LanguageManager.get("details.statusMatched");
+            case "Claim Pending" -> LanguageManager.get("details.statusClaimPending");
+            case "Returned" -> LanguageManager.get("details.statusReturned");
+            case "Closed" -> LanguageManager.get("details.statusClosed");
+            case "Save Report QR Code" -> LanguageManager.get("details.saveQRTitle");
+            case "PNG Image" -> LanguageManager.get("details.pngImage");
+            case "QR Code Saved" -> LanguageManager.get("details.qrSaved");
+            case "The QR code was successfully saved." ->
+                LanguageManager.get("details.qrSavedMessage");
+            case "Save Failed" -> LanguageManager.get("details.saveFailed");
+            case "Could not save the QR code: " ->
+                LanguageManager.get("details.qrSaveError");
+            case "Delete this report?" ->
+                LanguageManager.get("details.deleteConfirmationTitle");
+            case "This action cannot be undone. Are you sure you want to continue?" ->
+                LanguageManager.get("details.deleteConfirmationMessage");
+            case "Report Deleted" -> LanguageManager.get("details.deleted");
+            case "Your report was successfully deleted." ->
+                LanguageManager.get("details.deletedMessage");
+            case "Delete Failed" -> LanguageManager.get("details.deleteFailed");
+            case "The report could not be deleted." ->
+                LanguageManager.get("details.deleteError");
+            case "An unexpected error occurred." ->
+                LanguageManager.get("details.unexpectedError");
+            case "Favorites" -> LanguageManager.get("details.favorites");
+            case "Could not load the favorite status." ->
+                LanguageManager.get("details.favoriteLoadError");
+            case "Login Required" ->
+                LanguageManager.get("details.favoriteLoginRequired");
+            case "Please log in to save favorite reports." ->
+                LanguageManager.get("details.favoriteLoginMessage");
+            case "Could not update this report's favorite status." ->
+                LanguageManager.get("details.favoriteUpdateError");
+            case "Navigation" -> LanguageManager.get("details.navigation");
+            default -> text.endsWith(" screen will be implemented soon.")
+                ? LanguageManager.get("details.screenComingSoon")
+                : text;
+        };
     }
 
     public BorderPane getView() {

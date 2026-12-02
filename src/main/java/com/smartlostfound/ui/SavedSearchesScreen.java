@@ -1,7 +1,5 @@
-
 package com.smartlostfound.ui;
 
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 import com.smartlostfound.app.AppSession;
@@ -10,9 +8,11 @@ import com.smartlostfound.model.User;
 import com.smartlostfound.model.enums.ReportType;
 import com.smartlostfound.service.SavedSearchService;
 import com.smartlostfound.util.KeyboardNavigation;
+import com.smartlostfound.util.LanguageManager;
 
 import javafx.concurrent.Task;
 import javafx.geometry.Insets;
+import javafx.geometry.NodeOrientation;
 import javafx.geometry.Pos;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
@@ -42,6 +42,11 @@ public class SavedSearchesScreen {
 
         root = new BorderPane();
         root.setStyle("-fx-background-color: #F5F3EC;");
+        root.setNodeOrientation(
+                LanguageManager.isArabic()
+                        ? NodeOrientation.RIGHT_TO_LEFT
+                        : NodeOrientation.LEFT_TO_RIGHT
+        );
 
         Sidebar sidebar = new Sidebar(
                 "Saved Searches",
@@ -53,7 +58,9 @@ public class SavedSearchesScreen {
         VBox content = new VBox(22);
         content.setPadding(new Insets(35, 40, 35, 40));
 
-        Label title = new Label("Saved Searches");
+        Label title = new Label(
+                LanguageManager.get("savedSearches.title")
+        );
         title.setStyle(
                 "-fx-font-size: 28px;" +
                 "-fx-font-weight: bold;" +
@@ -61,7 +68,7 @@ public class SavedSearchesScreen {
         );
 
         Label subtitle = new Label(
-                "Manage and reuse your saved item searches."
+                LanguageManager.get("savedSearches.subtitle")
         );
         subtitle.setStyle(
                 "-fx-font-size: 13px;" +
@@ -97,7 +104,9 @@ public class SavedSearchesScreen {
 
         searchesContainer.getChildren().clear();
 
-        Label loading = new Label("Loading saved searches...");
+        Label loading = new Label(
+                LanguageManager.get("savedSearches.loading")
+        );
         loading.setStyle("-fx-text-fill: #78877F;");
 
         searchesContainer.getChildren().add(loading);
@@ -105,7 +114,10 @@ public class SavedSearchesScreen {
         User currentUser = AppSession.getCurrentUser();
 
         if (currentUser == null) {
-            showMessage("Session Error", "Please log in again.");
+            showMessage(
+                    LanguageManager.get("savedSearches.sessionError"),
+                    LanguageManager.get("savedSearches.loginAgain")
+            );
             return;
         }
 
@@ -123,9 +135,9 @@ public class SavedSearchesScreen {
 
             List<SavedSearch> searches = task.getValue();
 
-            if (searches.isEmpty()) {
+            if (searches == null || searches.isEmpty()) {
                 Label empty = new Label(
-                        "You haven't saved any searches yet."
+                        LanguageManager.get("savedSearches.empty")
                 );
                 empty.setStyle(
                         "-fx-font-size: 13px;" +
@@ -148,8 +160,8 @@ public class SavedSearchesScreen {
             task.getException().printStackTrace();
 
             showMessage(
-                    "Loading Failed",
-                    "Could not load your saved searches."
+                    LanguageManager.get("savedSearches.loadingFailed"),
+                    LanguageManager.get("savedSearches.loadError")
             );
         });
 
@@ -160,7 +172,10 @@ public class SavedSearchesScreen {
 
     private VBox createSearchCard(SavedSearch search) {
 
+        // Saved search names and keywords are user-entered data;
+        // they are intentionally displayed without translation.
         Label name = new Label(search.getName());
+        name.setWrapText(true);
         name.setStyle(
                 "-fx-font-size: 16px;" +
                 "-fx-font-weight: bold;" +
@@ -169,8 +184,8 @@ public class SavedSearchesScreen {
 
         Label type = new Label(
                 search.getReportType() == ReportType.LOST
-                        ? "Lost Items"
-                        : "Found Items"
+                        ? LanguageManager.get("savedSearches.lostItems")
+                        : LanguageManager.get("savedSearches.foundItems")
         );
 
         type.setStyle(
@@ -184,21 +199,24 @@ public class SavedSearchesScreen {
 
         String keyword = search.getKeyword() == null
                 || search.getKeyword().isBlank()
-                ? "No keyword"
+                ? LanguageManager.get("savedSearches.noKeyword")
                 : search.getKeyword();
 
         String status = search.getStatus() == null
-                ? "All statuses"
-                : search.getStatus().name().replace("_", " ");
+                ? LanguageManager.get("savedSearches.allStatuses")
+                : formatSavedStatus(search.getStatus().name());
 
         String category = search.getCategoryId() == null
-                ? "All categories"
-                : "Category ID: " + search.getCategoryId();
+                ? LanguageManager.get("savedSearches.allCategories")
+                : LanguageManager.get("savedSearches.categoryId")
+                        + ": " + search.getCategoryId();
 
         Label details = new Label(
-                "Keyword: " + keyword +
-                "     |     Category: " + category +
-                "     |     Status: " + status
+                LanguageManager.get("savedSearches.keyword") + ": " + keyword +
+                "     |     " +
+                LanguageManager.get("savedSearches.category") + ": " + category +
+                "     |     " +
+                LanguageManager.get("savedSearches.status") + ": " + status
         );
 
         details.setWrapText(true);
@@ -207,7 +225,9 @@ public class SavedSearchesScreen {
                 "-fx-text-fill: #78877F;"
         );
 
-        Button applyButton = new Button("Apply Search");
+        Button applyButton = new Button(
+                LanguageManager.get("savedSearches.applySearch")
+        );
         applyButton.setStyle(
                 "-fx-background-color: #183D32;" +
                 "-fx-text-fill: white;" +
@@ -220,7 +240,9 @@ public class SavedSearchesScreen {
 
         applyButton.setOnAction(e -> applySearch(search));
 
-        Button deleteButton = new Button("Delete");
+        Button deleteButton = new Button(
+                LanguageManager.get("savedSearches.delete")
+        );
         deleteButton.setStyle(
                 "-fx-background-color: #FCEEEE;" +
                 "-fx-text-fill: #B54747;" +
@@ -233,12 +255,26 @@ public class SavedSearchesScreen {
         deleteButton.setOnAction(e -> deleteSearch(search));
 
         HBox buttons = new HBox(10, applyButton, deleteButton);
-        buttons.setAlignment(Pos.CENTER_RIGHT);
+        buttons.setAlignment(
+                LanguageManager.isArabic()
+                        ? Pos.CENTER_LEFT
+                        : Pos.CENTER_RIGHT
+        );
 
         HBox heading = new HBox(12, name, type);
-        heading.setAlignment(Pos.CENTER_LEFT);
+        heading.setAlignment(
+                LanguageManager.isArabic()
+                        ? Pos.CENTER_RIGHT
+                        : Pos.CENTER_LEFT
+        );
+        HBox.setHgrow(name, Priority.ALWAYS);
 
         VBox card = new VBox(13, heading, details, buttons);
+        card.setNodeOrientation(
+                LanguageManager.isArabic()
+                        ? NodeOrientation.RIGHT_TO_LEFT
+                        : NodeOrientation.LEFT_TO_RIGHT
+        );
         card.setPadding(new Insets(20));
         card.setStyle(
                 "-fx-background-color: white;" +
@@ -248,6 +284,30 @@ public class SavedSearchesScreen {
         );
 
         return card;
+    }
+
+    private String formatSavedStatus(String status) {
+
+        if (status == null || status.isBlank()) {
+            return LanguageManager.get("savedSearches.allStatuses");
+        }
+
+        String normalized = status.trim().toUpperCase();
+
+        if (!LanguageManager.isArabic()) {
+            return normalized.replace("_", " ");
+        }
+
+        return switch (normalized) {
+            case "PENDING" -> LanguageManager.get("savedSearches.statusPending");
+            case "UNDER_REVIEW" -> LanguageManager.get("savedSearches.statusUnderReview");
+            case "APPROVED" -> LanguageManager.get("savedSearches.statusApproved");
+            case "REJECTED" -> LanguageManager.get("savedSearches.statusRejected");
+            case "RETURNED" -> LanguageManager.get("savedSearches.statusReturned");
+            case "LOST" -> LanguageManager.get("savedSearches.statusLost");
+            case "FOUND" -> LanguageManager.get("savedSearches.statusFound");
+            default -> status.replace("_", " ");
+        };
     }
 
     private void applySearch(SavedSearch search) {
@@ -287,16 +347,16 @@ public class SavedSearchesScreen {
                 loadSavedSearches();
             } else {
                 showMessage(
-                        "Delete Failed",
-                        "Could not delete this saved search."
+                        LanguageManager.get("savedSearches.deleteFailed"),
+                        LanguageManager.get("savedSearches.deleteError")
                 );
             }
         });
 
         task.setOnFailed(event -> {
             showMessage(
-                    "Delete Failed",
-                    "An error occurred while deleting this search."
+                    LanguageManager.get("savedSearches.deleteFailed"),
+                    LanguageManager.get("savedSearches.deleteOperationError")
             );
             task.getException().printStackTrace();
         });
@@ -347,8 +407,8 @@ public class SavedSearchesScreen {
 
             default:
                 showMessage(
-                        "Navigation",
-                        page + " screen will be implemented soon."
+                        LanguageManager.get("savedSearches.navigation"),
+                        LanguageManager.get("savedSearches.screenComingSoon")
                 );
         }
     }

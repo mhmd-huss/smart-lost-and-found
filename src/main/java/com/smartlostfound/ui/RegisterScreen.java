@@ -12,6 +12,8 @@ import javafx.stage.Stage;
 import java.util.List;
 import com.smartlostfound.util.KeyboardNavigation;
 import com.smartlostfound.service.AuthenticationService;
+import javafx.geometry.NodeOrientation;
+import com.smartlostfound.util.LanguageManager;
 
 import java.sql.SQLException;
 
@@ -34,14 +36,21 @@ public class RegisterScreen {
         createUI();
     }
 
+    
     private void createUI() {
+
+        boolean arabic = LanguageManager.isArabic();
+
+        NodeOrientation orientation = arabic
+                ? NodeOrientation.RIGHT_TO_LEFT
+                : NodeOrientation.LEFT_TO_RIGHT;
 
         root = new StackPane();
         root.setStyle("-fx-background-color: #F5F3EC;");
 
         // Main horizontal card
         HBox mainContainer = new HBox();
-
+        mainContainer.setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
         mainContainer.setMaxSize(1000, 570);
 
         mainContainer.setStyle(
@@ -52,17 +61,21 @@ public class RegisterScreen {
 
         // Left branding section
         VBox brandingSection = new VBox(22);
-
+        brandingSection.setNodeOrientation(orientation);
         brandingSection.setPrefWidth(430);
         brandingSection.setPadding(new Insets(45));
-        brandingSection.setAlignment(Pos.CENTER_LEFT);
+        brandingSection.setAlignment(
+            arabic ? Pos.CENTER_RIGHT : Pos.CENTER_LEFT
+        );
 
         brandingSection.setStyle(
             "-fx-background-color: #183D32;" +
             "-fx-background-radius: 18 0 0 18;"
         );
 
-        Label logo = new Label("SMART LOST & FOUND");
+        Label logo = new Label(
+            LanguageManager.get("register.logo")
+        );
 
         logo.setTextFill(Color.web("#D6AA57"));
         logo.setFont(Font.font("Segoe UI", 16));
@@ -71,14 +84,19 @@ public class RegisterScreen {
         Region spacer1 = new Region();
         VBox.setVgrow(spacer1, Priority.ALWAYS);
 
-        Label heading1 = new Label("Join our");
+        Label heading1 = new Label(
+            LanguageManager.get("register.heading1")
+        );
+
         heading1.setStyle(
             "-fx-text-fill: white;" +
             "-fx-font-size: 35px;" +
             "-fx-font-weight: bold;"
         );
 
-        Label heading2 = new Label("community.");
+        Label heading2 = new Label(
+            LanguageManager.get("register.heading2")
+        );
 
         heading2.setStyle(
             "-fx-text-fill: white;" +
@@ -87,7 +105,7 @@ public class RegisterScreen {
         );
 
         Label description = new Label(
-            "Create an account and help people reconnect with their belongings."
+            LanguageManager.get("register.description")
         );
 
         description.setWrapText(true);
@@ -101,7 +119,9 @@ public class RegisterScreen {
         Region spacer2 = new Region();
         VBox.setVgrow(spacer2, Priority.ALWAYS);
 
-        Label footer = new Label("Every item has a way home.");
+        Label footer = new Label(
+            LanguageManager.get("register.footer")
+        );
 
         footer.setStyle(
             "-fx-text-fill: #D6AA57;" +
@@ -121,7 +141,7 @@ public class RegisterScreen {
 
         // Right registration section
         VBox registerSection = new VBox(13);
-
+        registerSection.setNodeOrientation(orientation);
         registerSection.setPrefWidth(570);
         registerSection.setPadding(new Insets(35, 60, 35, 60));
         registerSection.setAlignment(Pos.CENTER);
@@ -133,8 +153,14 @@ public class RegisterScreen {
 
         // Heading
         VBox welcomeSection = new VBox(7);
+        welcomeSection.setNodeOrientation(orientation);
+        welcomeSection.setAlignment(
+            arabic ? Pos.CENTER_RIGHT : Pos.CENTER_LEFT
+        );
 
-        Label welcomeLabel = new Label("Create an account");
+        Label welcomeLabel = new Label(
+            LanguageManager.get("register.title")
+        );
 
         welcomeLabel.setStyle(
             "-fx-text-fill: #183D32;" +
@@ -143,7 +169,7 @@ public class RegisterScreen {
         );
 
         Label subtitle = new Label(
-            "Enter your details to get started."
+            LanguageManager.get("register.subtitle")
         );
 
         subtitle.setStyle(
@@ -157,35 +183,65 @@ public class RegisterScreen {
         );
 
         // Input fields
-        fullNameField = createField("Enter your full name");
-        usernameField = createField("Choose a username");
-        emailField = createField("Enter your email address");
+        fullNameField = createField(
+            LanguageManager.get("register.fullName.prompt")
+        );
+
+        usernameField = createField(
+            LanguageManager.get("register.username.prompt")
+        );
+
+        emailField = createField(
+            LanguageManager.get("register.email.prompt")
+        );
 
         passwordField = new PasswordField();
-        passwordField.setPromptText("Create a password");
+        passwordField.setPromptText(
+            LanguageManager.get("register.password.prompt")
+        );
         passwordField.setPrefHeight(42);
         styleInput(passwordField);
 
         confirmPasswordField = new PasswordField();
-        confirmPasswordField.setPromptText("Confirm your password");
+        confirmPasswordField.setPromptText(
+            LanguageManager.get("register.confirmPassword.prompt")
+        );
         confirmPasswordField.setPrefHeight(42);
         styleInput(confirmPasswordField);
 
         // Form
         VBox form = new VBox(10);
+        form.setNodeOrientation(orientation);
 
         form.getChildren().addAll(
-            createInputGroup("Full Name", fullNameField),
-            createInputGroup("Username", usernameField),
-            createInputGroup("Email", emailField),
-            createInputGroup("Password", passwordField),
-            createInputGroup("Confirm Password", confirmPasswordField)
+            createInputGroup(
+                LanguageManager.get("register.fullName"),
+                fullNameField
+            ),
+            createInputGroup(
+                LanguageManager.get("register.username"),
+                usernameField
+            ),
+            createInputGroup(
+                LanguageManager.get("register.email"),
+                emailField
+            ),
+            createInputGroup(
+                LanguageManager.get("register.password"),
+                passwordField
+            ),
+            createInputGroup(
+                LanguageManager.get("register.confirmPassword"),
+                confirmPasswordField
+            )
         );
 
         // Register button
-        Button registerButton = new Button("Create Account");
-        registerButton.setDefaultButton(true);
+        Button registerButton = new Button(
+            LanguageManager.get("register.createAccount")
+        );
 
+        registerButton.setDefaultButton(true);
         registerButton.setMaxWidth(Double.MAX_VALUE);
         registerButton.setPrefHeight(46);
 
@@ -224,11 +280,11 @@ public class RegisterScreen {
 
         // Login link
         HBox loginLinkSection = new HBox(5);
-
+        loginLinkSection.setNodeOrientation(orientation);
         loginLinkSection.setAlignment(Pos.CENTER);
 
         Label loginText = new Label(
-            "Already have an account?"
+            LanguageManager.get("register.haveAccount")
         );
 
         loginText.setStyle(
@@ -236,7 +292,9 @@ public class RegisterScreen {
             "-fx-font-size: 13px;"
         );
 
-        Hyperlink loginLink = new Hyperlink("Sign in");
+        Hyperlink loginLink = new Hyperlink(
+            LanguageManager.get("register.signIn")
+        );
 
         loginLink.setStyle(
             "-fx-text-fill: #245747;" +
@@ -253,6 +311,7 @@ public class RegisterScreen {
             loginLink
         );
 
+        // Assemble registration section
         registerSection.getChildren().addAll(
             welcomeSection,
             form,
@@ -262,6 +321,7 @@ public class RegisterScreen {
 
         HBox.setHgrow(registerSection, Priority.ALWAYS);
 
+        // Assemble main container
         mainContainer.getChildren().addAll(
             brandingSection,
             registerSection
@@ -269,6 +329,7 @@ public class RegisterScreen {
 
         root.getChildren().add(mainContainer);
 
+        // Preserve keyboard navigation
         KeyboardNavigation.enable(root, List.of(
             fullNameField,
             usernameField,
@@ -279,6 +340,7 @@ public class RegisterScreen {
             loginLink
         ));
     }
+
 
     private TextField createField(String prompt) {
 
@@ -323,6 +385,7 @@ public class RegisterScreen {
         );
     }
 
+    
     private void handleRegistration() {
 
         String fullName = fullNameField.getText().trim();
@@ -343,8 +406,8 @@ public class RegisterScreen {
 
             showAlert(
                     Alert.AlertType.INFORMATION,
-                    "Registration Successful",
-                    "Your account has been created. You can now log in."
+                    LanguageManager.get("register.success"),
+                    LanguageManager.get("register.success.message")
             );
 
             stage.getScene().setRoot(new LoginScreen(stage).getView());
@@ -353,7 +416,7 @@ public class RegisterScreen {
 
             showAlert(
                     Alert.AlertType.ERROR,
-                    "Registration Failed",
+                    LanguageManager.get("register.failed"),
                     e.getMessage()
             );
 
@@ -361,13 +424,14 @@ public class RegisterScreen {
 
             showAlert(
                     Alert.AlertType.ERROR,
-                    "Database Error",
-                    "Could not save your account. Please try again."
+                    LanguageManager.get("register.databaseError"),
+                    LanguageManager.get("register.databaseError.message")
             );
 
             e.printStackTrace();
         }
     }
+
 
     private void showAlert(
             Alert.AlertType type,

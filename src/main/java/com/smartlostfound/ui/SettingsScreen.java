@@ -20,13 +20,14 @@ import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 
 import com.smartlostfound.app.AppSession;
+import com.smartlostfound.app.MainApp;
+import com.smartlostfound.app.MainApp;
 import com.smartlostfound.model.UserPreferences;
 import com.smartlostfound.service.UserPreferencesService;
 
 import javafx.concurrent.Task;
 
 import java.io.File;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Objects;
 
@@ -40,6 +41,8 @@ import com.smartlostfound.task.JsonExportTask;
 import javafx.scene.control.ProgressIndicator;
 import javafx.stage.FileChooser;
 import com.smartlostfound.util.JsonValidator;
+import javafx.geometry.NodeOrientation;
+import com.smartlostfound.util.LanguageManager;
 
 public class SettingsScreen {
 
@@ -53,6 +56,7 @@ public class SettingsScreen {
 
     private ComboBox<String> dateFormatBox;
     private ComboBox<String> dashboardLayoutBox;
+    private ComboBox<String> languageBox;
 
     private CheckBox publicProfile;
     private CheckBox showEmail;
@@ -83,6 +87,12 @@ public class SettingsScreen {
         root = new BorderPane();
         root.setStyle("-fx-background-color: #F5F3EC;");
 
+        root.setNodeOrientation(
+            LanguageManager.isArabic()
+                ? NodeOrientation.RIGHT_TO_LEFT
+                : NodeOrientation.LEFT_TO_RIGHT
+        );
+
         // Sidebar
         Sidebar sidebar = new Sidebar(
             "Settings",
@@ -96,7 +106,7 @@ public class SettingsScreen {
         content.setPadding(new Insets(35, 40, 35, 40));
 
         // Header
-        Label title = new Label("Settings");
+        Label title = new Label(LanguageManager.get("settings.title"));
         title.setStyle(
             "-fx-font-size: 28px;" +
             "-fx-font-weight: bold;" +
@@ -104,7 +114,7 @@ public class SettingsScreen {
         );
 
         Label subtitle = new Label(
-            "Customize your application preferences and privacy."
+            LanguageManager.get("settings.subtitle")
         );
 
         subtitle.setStyle(
@@ -116,27 +126,27 @@ public class SettingsScreen {
 
         // Notification settings
         VBox notificationCard = createSettingsCard(
-            "Notification Preferences",
-            "Choose which notifications you want to receive."
+            LanguageManager.get("settings.notifications"),
+           LanguageManager.get("settings.notifications.description")
         );
 
         matchNotifications = createCheckBox(
-            "Possible item matches",
+            LanguageManager.get("settings.matches"),
             true
         );
 
         claimNotifications = createCheckBox(
-            "Claim status updates",
+            LanguageManager.get("settings.claims"),
             true
         );
 
         reportNotifications = createCheckBox(
-            "Report status updates",
+            LanguageManager.get("settings.reports"),
             true
         );
 
         emailNotifications = createCheckBox(
-            "Receive notifications by email",
+            LanguageManager.get("settings.emailNotifications"),
             false
         );
 
@@ -149,8 +159,8 @@ public class SettingsScreen {
 
         // Display settings
         VBox displayCard = createSettingsCard(
-            "Display Preferences",
-            "Adjust how information is presented."
+            LanguageManager.get("settings.display"),
+            LanguageManager.get("settings.display.description")
         );
 
         dateFormatBox = new ComboBox<>();
@@ -174,32 +184,51 @@ public class SettingsScreen {
         dashboardLayoutBox.setPrefWidth(200);
         dashboardLayoutBox.setPrefHeight(40);
 
+        languageBox = new ComboBox<>();
+        languageBox.getItems().setAll(
+            LanguageManager.get("language.english"),
+            LanguageManager.get("language.arabic")
+        );
+
+        languageBox.setValue(
+            LanguageManager.isArabic()
+                ? LanguageManager.get("language.arabic")
+                : LanguageManager.get("language.english")
+        );
+        languageBox.setPrefWidth(200);
+        languageBox.setPrefHeight(40);
+
         displayCard.getChildren().addAll(
             createPreferenceRow(
-                "Date Format",
-                "Choose how dates are displayed.",
+                LanguageManager.get("settings.dateFormat"),
+                LanguageManager.get("settings.dateFormat.description"),
                 dateFormatBox
             ),
             createPreferenceRow(
-                "Dashboard Layout",
-                "Choose your preferred dashboard layout.",
+                LanguageManager.get("settings.dashboardLayout"),
+                LanguageManager.get("settings.dashboardLayout.description"),
                 dashboardLayoutBox
+            ),
+            createPreferenceRow(
+                LanguageManager.get("settings.language"),
+                LanguageManager.get("settings.language.description"),
+                languageBox
             )
         );
 
         // Privacy settings
         VBox privacyCard = createSettingsCard(
-            "Privacy",
-            "Manage what other users can see about your account."
+            LanguageManager.get("settings.privacy"),
+            LanguageManager.get("settings.privacy.description")
         );
 
         publicProfile = createCheckBox(
-            "Allow other users to view my profile",
+            LanguageManager.get("settings.publicProfile"),
             true
         );
 
         showEmail = createCheckBox(
-            "Show my email address on my profile",
+            LanguageManager.get("settings.showEmail"),
             false
         );
 
@@ -210,12 +239,12 @@ public class SettingsScreen {
 
         // Data Management
         VBox dataCard = createSettingsCard(
-            "Data Management",
-            "Import and export your lost and found reports."
+            LanguageManager.get("settings.dataManagement"),
+            LanguageManager.get("settings.dataManagement.description")
         );
 
         // Export button
-        exportDataButton = new Button("Export Reports");
+        exportDataButton = new Button(LanguageManager.get("settings.export"));
 
         exportDataButton.setPrefHeight(40);
         exportDataButton.setStyle(
@@ -229,7 +258,7 @@ public class SettingsScreen {
         );
 
         // Import button
-        importDataButton = new Button("Import Reports");
+        importDataButton = new Button(LanguageManager.get("settings.import"));
 
         importDataButton.setPrefHeight(40);
         importDataButton.setStyle(
@@ -250,7 +279,7 @@ public class SettingsScreen {
         dataProgress.setManaged(false);
 
         // Status label
-        dataStatus = new Label("Your reports can be backed up or restored here.");
+        dataStatus = new Label(LanguageManager.get("settings.dataStatus"));
         dataStatus.setStyle(
             "-fx-text-fill: #78877F;" +
             "-fx-font-size: 11px;"
@@ -281,7 +310,7 @@ public class SettingsScreen {
         importDataButton.setOnAction(e -> importReports());
 
         // Save and reset buttons
-        Button resetButton = new Button("Reset to Defaults");
+        Button resetButton = new Button(LanguageManager.get("settings.reset"));
 
         resetButton.setPrefHeight(42);
         resetButton.setStyle(
@@ -292,7 +321,7 @@ public class SettingsScreen {
             "-fx-cursor: hand;"
         );
 
-        Button saveButton = new Button("Save Settings");
+        Button saveButton = new Button(LanguageManager.get("settings.save"));
 
         saveButton.setPrefHeight(42);
         saveButton.setStyle(
@@ -420,7 +449,10 @@ public class SettingsScreen {
     private void saveSettings() {
 
         if (AppSession.getCurrentUser() == null) {
-            showMessage("Session Error", "Please log in again.");
+            showMessage(
+                LanguageManager.get("settings.sessionError"),
+                LanguageManager.get("settings.loginAgain")
+            );
             return;
         }
 
@@ -454,6 +486,12 @@ public class SettingsScreen {
                 dashboardLayoutBox.getValue()
         );
 
+        preferences.setLanguage(
+            languageBox.getSelectionModel().getSelectedIndex() == 1
+                ? "ar"
+                : "en"
+        );
+
         preferences.setPublicProfile(
                 publicProfile.isSelected()
         );
@@ -474,16 +512,22 @@ public class SettingsScreen {
 
             if (Boolean.TRUE.equals(task.getValue())) {
 
-                showMessage(
-                        "Settings Saved",
-                        "Your preferences have been saved successfully."
-                );
+                // Save the selected language locally for the next app launch.
+                MainApp.saveLastUsedLanguage(preferences.getLanguage());
+
+                // Apply the newly saved language.
+                LanguageManager.setLanguage(preferences.getLanguage());
+
+                // Recreate SettingsScreen using the selected language.
+                SettingsScreen updatedScreen = new SettingsScreen(stage);
+
+                stage.getScene().setRoot(updatedScreen.getView());
 
             } else {
 
                 showMessage(
-                        "Save Failed",
-                        "Could not save your preferences."
+                    LanguageManager.get("settings.saveFailed"),
+                    LanguageManager.get("settings.saveError")
                 );
             }
         });
@@ -496,7 +540,7 @@ public class SettingsScreen {
                     "Save Failed",
                     error != null
                             ? error.getMessage()
-                            : "An error occurred while saving your settings."
+                            : LanguageManager.get("settings.saveUnexpectedError")
             );
         });
 
@@ -514,6 +558,7 @@ public class SettingsScreen {
 
         dateFormatBox.setValue("DD/MM/YYYY");
         dashboardLayoutBox.setValue("Standard");
+        languageBox.getSelectionModel().select(0);
 
         publicProfile.setSelected(true);
         showEmail.setSelected(false);
@@ -596,8 +641,8 @@ public class SettingsScreen {
 
             default:
                 showMessage(
-                    "Navigation",
-                    page + " screen will be implemented soon."
+                    LanguageManager.get("settings.navigation"),
+                    page + " " + LanguageManager.get("settings.screenComingSoon")
                 );
         }
     }
@@ -618,7 +663,10 @@ public class SettingsScreen {
     private void loadSettings() {
 
         if (AppSession.getCurrentUser() == null) {
-            showMessage("Session Error", "Please log in again.");
+            showMessage(
+                LanguageManager.get("settings.sessionError"),
+                LanguageManager.get("settings.loginAgain")
+            );
             return;
         }
 
@@ -635,6 +683,25 @@ public class SettingsScreen {
         task.setOnSucceeded(e -> {
 
             UserPreferences preferences = task.getValue();
+
+            String previousLanguage = LanguageManager.getCurrentLanguage();
+
+            LanguageManager.setLanguage(preferences.getLanguage());
+
+            if (!previousLanguage.equals(LanguageManager.getCurrentLanguage())) {
+
+                SettingsScreen translatedScreen = new SettingsScreen(stage);
+
+                stage.getScene().setRoot(translatedScreen.getView());
+
+                return;
+            }
+
+            root.setNodeOrientation(
+                LanguageManager.isArabic()
+                    ? NodeOrientation.RIGHT_TO_LEFT
+                    : NodeOrientation.LEFT_TO_RIGHT
+            );
 
             matchNotifications.setSelected(
                     preferences.isMatchNotifications()
@@ -660,6 +727,10 @@ public class SettingsScreen {
                     preferences.getDashboardLayout()
             );
 
+            languageBox.getSelectionModel().select(
+                "ar".equals(preferences.getLanguage()) ? 1 : 0
+            );
+
             publicProfile.setSelected(
                     preferences.isPublicProfile()
             );
@@ -674,10 +745,10 @@ public class SettingsScreen {
             Throwable error = task.getException();
 
             showMessage(
-                    "Settings Error",
-                    error != null
-                            ? error.getMessage()
-                            : "Could not load your settings."
+                LanguageManager.get("settings.settingsError"),
+                error != null
+                    ? error.getMessage()
+                    : LanguageManager.get("settings.loadError")
             );
         });
 
@@ -691,19 +762,22 @@ public class SettingsScreen {
         User currentUser = AppSession.getCurrentUser();
 
         if (currentUser == null) {
-            showMessage("Session Error", "Please log in again.");
+            showMessage(
+                LanguageManager.get("settings.sessionError"),
+                LanguageManager.get("settings.loginAgain")
+            );
             return;
         }
 
         FileChooser fileChooser = new FileChooser();
 
-        fileChooser.setTitle("Export Reports");
+        fileChooser.setTitle(LanguageManager.get("settings.exportTitle"));
 
         fileChooser.setInitialFileName("lost_found_backup.json");
 
         fileChooser.getExtensionFilters().add(
             new FileChooser.ExtensionFilter(
-                "JSON Files (*.json)",
+                LanguageManager.get("settings.jsonFiles"),
                 "*.json"
             )
         );
@@ -725,7 +799,7 @@ public class SettingsScreen {
             @Override
             protected List<ItemReport> call() throws Exception {
 
-                updateMessage("Loading your reports...");
+                updateMessage(LanguageManager.get("settings.loadingReports"));
 
                 return itemReportService.findByReporter(
                     currentUser.getId(),
@@ -749,8 +823,8 @@ public class SettingsScreen {
                 finishDataOperation();
 
                 showMessage(
-                    "Export Successful",
-                    "Your reports were exported successfully.\n\n"
+                    LanguageManager.get("settings.exportSuccess"),
+                    LanguageManager.get("settings.exportMessage") + "\n\n"
                         + destination.getAbsolutePath()
                 );
             });
@@ -760,7 +834,7 @@ public class SettingsScreen {
                 finishDataOperation();
 
                 showError(
-                    "Export Failed",
+                    LanguageManager.get("settings.exportFailed"),
                     getTaskError(exportTask)
                 );
             });
@@ -773,7 +847,7 @@ public class SettingsScreen {
             finishDataOperation();
 
             showError(
-                "Export Failed",
+                LanguageManager.get("settings.exportFailed"),
                 getTaskError(loadTask)
             );
         });
@@ -788,17 +862,20 @@ public class SettingsScreen {
         User currentUser = AppSession.getCurrentUser();
 
         if (currentUser == null) {
-            showMessage("Session Error", "Please log in again.");
+            showMessage(
+                LanguageManager.get("settings.sessionError"),
+                LanguageManager.get("settings.loginAgain")
+            );
             return;
         }
 
         FileChooser fileChooser = new FileChooser();
 
-        fileChooser.setTitle("Import Reports");
+        fileChooser.setTitle(LanguageManager.get("settings.importTitle"));
 
         fileChooser.getExtensionFilters().add(
             new FileChooser.ExtensionFilter(
-                "JSON Files (*.json)",
+                LanguageManager.get("settings.jsonFiles"),
                 "*.json"
             )
         );
@@ -825,7 +902,7 @@ public class SettingsScreen {
                 @Override
                 protected String call() throws Exception {
 
-                    updateMessage("Checking existing reports...");
+                    updateMessage(LanguageManager.get("settings.checkingReports"));
 
                     List<ItemReport> existingReports =
                         new ArrayList<>(
@@ -843,8 +920,8 @@ public class SettingsScreen {
                     if (!validationErrors.isEmpty()) {
 
                         throw new IllegalArgumentException(
-                                "The JSON file contains invalid data:\n\n" +
-                                String.join("\n", validationErrors)
+                            LanguageManager.get("settings.invalidJson") + "\n\n" +
+                            String.join("\n", validationErrors)
                         );
                     }
 
@@ -860,8 +937,11 @@ public class SettingsScreen {
                         ItemReport report = importedReports.get(i);
 
                         updateMessage(
-                            "Importing report " + (i + 1)
-                                + " of " + importedReports.size()
+                            java.text.MessageFormat.format(
+                                LanguageManager.get("settings.importingReport"),
+                                i + 1,
+                                importedReports.size()
+                            )
                         );
 
                         if (isDuplicate(report, existingReports)) {
@@ -891,8 +971,11 @@ public class SettingsScreen {
                         );
                     }
 
-                    return "Successfully imported: " + imported
-                        + "\nSkipped: " + skipped;
+                    return java.text.MessageFormat.format(
+                        LanguageManager.get("settings.importSuccess"),
+                        imported,
+                        skipped
+                    );
                 }
             };
 
@@ -903,7 +986,7 @@ public class SettingsScreen {
                 finishDataOperation();
 
                 showMessage(
-                    "Import Completed",
+                    LanguageManager.get("settings.importCompleted"),
                     saveTask.getValue()
                 );
             });
@@ -913,7 +996,7 @@ public class SettingsScreen {
                 finishDataOperation();
 
                 showError(
-                    "Import Failed",
+                  LanguageManager.get("settings.importFailed"),
                     getTaskError(saveTask)
                 );
             });
@@ -926,7 +1009,7 @@ public class SettingsScreen {
             finishDataOperation();
 
             showError(
-                "Import Failed",
+                LanguageManager.get("settings.importFailed"),
                 getTaskError(importTask)
             );
         });
@@ -993,7 +1076,7 @@ public class SettingsScreen {
         importDataButton.setDisable(false);
 
         dataStatus.setText(
-            "Your reports can be backed up or restored here."
+            LanguageManager.get("settings.dataStatus")
         );
     }
 
@@ -1002,7 +1085,7 @@ public class SettingsScreen {
         Throwable error = task.getException();
 
         return error == null
-            ? "An unexpected error occurred."
+            ? LanguageManager.get("settings.unexpectedError")
             : error.getMessage();
     }
 

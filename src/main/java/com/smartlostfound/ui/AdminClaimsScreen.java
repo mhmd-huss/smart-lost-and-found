@@ -12,12 +12,14 @@ import com.smartlostfound.model.User;
 import com.smartlostfound.model.enums.ClaimStatus;
 import com.smartlostfound.service.ClaimService;
 import com.smartlostfound.util.KeyboardNavigation;
+import com.smartlostfound.util.LanguageManager;
 
 import javafx.concurrent.Task;
 import javafx.collections.FXCollections;
 import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.geometry.NodeOrientation;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
@@ -76,7 +78,7 @@ public class AdminClaimsScreen {
 
         if (!AppSession.isAdmin()) {
             throw new SecurityException(
-                "Administrator permission is required."
+                LanguageManager.get("adminClaims.permissionRequired")
             );
         }
 
@@ -91,6 +93,11 @@ public class AdminClaimsScreen {
 
         root = new BorderPane();
         root.setStyle("-fx-background-color: #F5F3EC;");
+        root.setNodeOrientation(
+            LanguageManager.isArabic()
+                ? NodeOrientation.RIGHT_TO_LEFT
+                : NodeOrientation.LEFT_TO_RIGHT
+        );
 
         Sidebar sidebar = new Sidebar(
             "Claims Review",
@@ -104,7 +111,7 @@ public class AdminClaimsScreen {
         content.setPadding(new Insets(30, 35, 30, 35));
 
         // Header
-        Label title = new Label("Claims Review");
+        Label title = new Label(LanguageManager.get("adminClaims.title"));
 
         title.setStyle(
             "-fx-font-size: 28px;" +
@@ -113,7 +120,7 @@ public class AdminClaimsScreen {
         );
 
         Label subtitle = new Label(
-            "Review ownership claims and manage item returns."
+            LanguageManager.get("adminClaims.subtitle")
         );
 
         subtitle.setStyle(
@@ -126,16 +133,16 @@ public class AdminClaimsScreen {
         // Summary cards
         HBox summaryCards = new HBox(
             15,
-            createSummaryCard("Total Claims", "0", 0),
-            createSummaryCard("Pending Review", "0", 1),
-            createSummaryCard("Approved", "0", 2),
-            createSummaryCard("Rejected", "0", 3)
+            createSummaryCard(LanguageManager.get("adminClaims.totalClaims"), "0", 0),
+            createSummaryCard(LanguageManager.get("adminClaims.pendingReview"), "0", 1),
+            createSummaryCard(LanguageManager.get("adminClaims.approved"), "0", 2),
+            createSummaryCard(LanguageManager.get("adminClaims.rejected"), "0", 3)
         );
 
         // Search
         searchField = new TextField();
         searchField.setPromptText(
-            "Search by item, claimant, or evidence..."
+            LanguageManager.get("adminClaims.searchPrompt")
         );
         searchField.setPrefHeight(40);
 
@@ -152,15 +159,15 @@ public class AdminClaimsScreen {
         statusFilter = new ComboBox<>();
 
         statusFilter.getItems().addAll(
-            "All Statuses",
-            "Pending",
-            "Under Review",
-            "Approved",
-            "Rejected",
-            "Returned"
+            LanguageManager.get("adminClaims.allStatuses"),
+            LanguageManager.get("adminClaims.pending"),
+            LanguageManager.get("adminClaims.underReview"),
+            LanguageManager.get("adminClaims.approved"),
+            LanguageManager.get("adminClaims.rejected"),
+            LanguageManager.get("adminClaims.returned")
         );
 
-        statusFilter.setValue("All Statuses");
+        statusFilter.setValue(LanguageManager.get("adminClaims.allStatuses"));
         statusFilter.setPrefHeight(40);
 
         HBox filters = new HBox(12, searchField, statusFilter);
@@ -278,7 +285,7 @@ public class AdminClaimsScreen {
 
         VBox tableSection = new VBox(12);
 
-        Label tableTitle = new Label("Submitted Claims");
+        Label tableTitle = new Label(LanguageManager.get("adminClaims.submittedClaims"));
 
         tableTitle.setStyle(
             "-fx-font-size: 16px;" +
@@ -293,16 +300,16 @@ public class AdminClaimsScreen {
         );
 
         claimsTable.setPlaceholder(
-            new Label("No claims available.")
+            new Label(LanguageManager.get("adminClaims.noClaims"))
         );
 
         TableColumn<Claim, String> itemColumn =
-            new TableColumn<>("Item");
+            new TableColumn<>(LanguageManager.get("adminClaims.item"));
 
         itemColumn.setCellValueFactory(data ->
             new ReadOnlyStringWrapper(
                 data.getValue().getFoundReport() == null
-                    ? "Unknown"
+                    ? LanguageManager.get("adminClaims.unknown")
                     : safeText(
                         data.getValue().getFoundReport().getTitle()
                     )
@@ -310,12 +317,12 @@ public class AdminClaimsScreen {
         );
 
         TableColumn<Claim, String> claimantColumn =
-            new TableColumn<>("Claimant");
+            new TableColumn<>(LanguageManager.get("adminClaims.claimant"));
 
         claimantColumn.setCellValueFactory(data ->
             new ReadOnlyStringWrapper(
                 data.getValue().getClaimant() == null
-                    ? "Unknown"
+                    ? LanguageManager.get("adminClaims.unknown")
                     : safeText(
                         data.getValue().getClaimant().getFullName()
                     )
@@ -323,20 +330,20 @@ public class AdminClaimsScreen {
         );
 
         TableColumn<Claim, String> dateColumn =
-            new TableColumn<>("Submitted");
+            new TableColumn<>(LanguageManager.get("adminClaims.submitted"));
 
         dateColumn.setCellValueFactory(data ->
             new ReadOnlyStringWrapper(
                 data.getValue().getSubmittedAt() == null
-                    ? "Unknown"
+                    ? LanguageManager.get("adminClaims.unknown")
                     : data.getValue().getSubmittedAt().format(
-                        DateTimeFormatter.ofPattern("MMM d, yyyy")
+                        DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.forLanguageTag(LanguageManager.getCurrentLanguage()))
                     )
             )
         );
 
         TableColumn<Claim, String> statusColumn =
-            new TableColumn<>("Status");
+            new TableColumn<>(LanguageManager.get("adminClaims.status"));
 
         statusColumn.setCellValueFactory(data ->
             new ReadOnlyStringWrapper(
@@ -380,7 +387,7 @@ public class AdminClaimsScreen {
             "-fx-border-radius: 10;"
         );
 
-        Label detailsTitle = new Label("Claim Details");
+        Label detailsTitle = new Label(LanguageManager.get("adminClaims.claimDetails"));
 
         detailsTitle.setStyle(
             "-fx-font-size: 17px;" +
@@ -398,15 +405,15 @@ public class AdminClaimsScreen {
 
         detailsPanel.getChildren().addAll(
             detailsTitle,
-            createDetailGroup("Item", itemValue),
-            createDetailGroup("Claimant", claimantValue),
-            createDetailGroup("Email", emailValue),
-            createDetailGroup("Status", statusValue),
-            createDetailGroup("Submitted", submittedValue),
-            createDetailGroup("Reviewer", reviewerValue)
+            createDetailGroup(LanguageManager.get("adminClaims.item"), itemValue),
+            createDetailGroup(LanguageManager.get("adminClaims.claimant"), claimantValue),
+            createDetailGroup(LanguageManager.get("adminClaims.email"), emailValue),
+            createDetailGroup(LanguageManager.get("adminClaims.status"), statusValue),
+            createDetailGroup(LanguageManager.get("adminClaims.submitted"), submittedValue),
+            createDetailGroup(LanguageManager.get("adminClaims.reviewer"), reviewerValue)
         );
 
-        Label evidenceTitle = new Label("Ownership Evidence");
+        Label evidenceTitle = new Label(LanguageManager.get("adminClaims.ownershipEvidence"));
 
         evidenceTitle.setStyle(
             "-fx-font-weight: bold;" +
@@ -417,7 +424,7 @@ public class AdminClaimsScreen {
         evidenceArea = new TextArea();
 
         evidenceArea.setPromptText(
-            "Select a claim to view its evidence..."
+            LanguageManager.get("adminClaims.evidencePrompt")
         );
 
         evidenceArea.setEditable(false);
@@ -431,7 +438,7 @@ public class AdminClaimsScreen {
             "-fx-border-radius: 6;"
         );
 
-        Label attachmentTitle = new Label("Evidence Attachment");
+        Label attachmentTitle = new Label(LanguageManager.get("adminClaims.evidenceAttachment"));
 
         attachmentTitle.setStyle(
             "-fx-font-weight: bold;" +
@@ -447,7 +454,7 @@ public class AdminClaimsScreen {
         );
 
         // Decision reason
-        Label reasonTitle = new Label("Review Reason");
+        Label reasonTitle = new Label(LanguageManager.get("adminClaims.reviewReason"));
 
         reasonTitle.setStyle(
             "-fx-font-weight: bold;" +
@@ -458,7 +465,7 @@ public class AdminClaimsScreen {
         reasonArea = new TextArea();
 
         reasonArea.setPromptText(
-            "Enter a reason when approving or rejecting..."
+            LanguageManager.get("adminClaims.reasonPrompt")
         );
 
         reasonArea.setWrapText(true);
@@ -477,22 +484,22 @@ public class AdminClaimsScreen {
 
         // Action buttons
         startReviewButton = createActionButton(
-            "Start Review",
+            LanguageManager.get("adminClaims.startReview"),
             "#245747"
         );
 
         approveButton = createActionButton(
-            "Approve",
+            LanguageManager.get("adminClaims.approve"),
             "#245747"
         );
 
         rejectButton = createActionButton(
-            "Reject",
+            LanguageManager.get("adminClaims.reject"),
             "#A34C43"
         );
 
         returnedButton = createActionButton(
-            "Mark Returned",
+            LanguageManager.get("adminClaims.markReturned"),
             "#D6AA57"
         );
 
@@ -582,7 +589,7 @@ public class AdminClaimsScreen {
 
     private Label createDetailLabel() {
 
-        Label label = new Label("Not selected");
+        Label label = new Label(LanguageManager.get("adminClaims.notSelected"));
 
         label.setWrapText(true);
 
@@ -631,12 +638,12 @@ public class AdminClaimsScreen {
         User administrator = AppSession.getCurrentUser();
 
         if (administrator == null || !AppSession.isAdmin()) {
-            showError("Access Denied", "Administrator access is required.");
+            showError(LanguageManager.get("adminClaims.accessDenied"), LanguageManager.get("adminClaims.accessRequired"));
             return;
         }
 
         claimsTable.setPlaceholder(
-            new Label("Loading claims...")
+            new Label(LanguageManager.get("adminClaims.loadingClaims"))
         );
 
         Task<List<Claim>> task = new Task<>() {
@@ -665,14 +672,14 @@ public class AdminClaimsScreen {
             claimsTable.getItems().clear();
 
             claimsTable.setPlaceholder(
-                new Label("Could not load claims.")
+                new Label(LanguageManager.get("adminClaims.couldNotLoad"))
             );
 
             task.getException().printStackTrace();
 
             showError(
-                "Loading Error",
-                "Could not retrieve claims from the database."
+                LanguageManager.get("adminClaims.loadingError"),
+                LanguageManager.get("adminClaims.retrieveError")
             );
         });
 
@@ -758,7 +765,7 @@ public class AdminClaimsScreen {
                 || evidence.toLowerCase(Locale.ROOT).contains(search);
 
             boolean matchesStatus =
-                "All Statuses".equals(selectedStatus)
+                LanguageManager.get("adminClaims.allStatuses").equals(selectedStatus)
                 || status.equals(selectedStatus);
 
             if (matchesSearch && matchesStatus) {
@@ -784,19 +791,19 @@ public class AdminClaimsScreen {
 
         itemValue.setText(
             claim.getFoundReport() == null
-                ? "Unknown"
+                ? LanguageManager.get("adminClaims.unknown")
                 : safeText(claim.getFoundReport().getTitle())
         );
 
         claimantValue.setText(
             claim.getClaimant() == null
-                ? "Unknown"
+                ? LanguageManager.get("adminClaims.unknown")
                 : safeText(claim.getClaimant().getFullName())
         );
 
         emailValue.setText(
             claim.getClaimant() == null
-                ? "Not available"
+                ? LanguageManager.get("adminClaims.notAvailable")
                 : safeText(claim.getClaimant().getEmail())
         );
 
@@ -804,17 +811,20 @@ public class AdminClaimsScreen {
 
         submittedValue.setText(
             claim.getSubmittedAt() == null
-                ? "Unknown"
+                ? LanguageManager.get("adminClaims.unknown")
                 : claim.getSubmittedAt().format(
                     DateTimeFormatter.ofPattern(
-                        "MMMM d, yyyy 'at' hh:mm a"
+                        LanguageManager.isArabic()
+                            ? "d MMMM yyyy، hh:mm a"
+                            : "MMMM d, yyyy 'at' hh:mm a",
+                        Locale.forLanguageTag(LanguageManager.getCurrentLanguage())
                     )
                 )
         );
 
         reviewerValue.setText(
             claim.getReviewer() == null
-                ? "Not assigned"
+                ? LanguageManager.get("adminClaims.notAssigned")
                 : safeText(claim.getReviewer().getFullName())
         );
 
@@ -825,7 +835,7 @@ public class AdminClaimsScreen {
         attachmentValue.setText(
             claim.getEvidenceFilePath() == null
                 || claim.getEvidenceFilePath().isBlank()
-                    ? "No attachment submitted"
+                    ? LanguageManager.get("adminClaims.noAttachment")
                     : claim.getEvidenceFilePath()
         );
 
@@ -838,13 +848,13 @@ public class AdminClaimsScreen {
 
         selectedClaim = null;
 
-        itemValue.setText("Not selected");
-        claimantValue.setText("Not selected");
-        emailValue.setText("Not selected");
-        statusValue.setText("Not selected");
-        submittedValue.setText("Not selected");
-        reviewerValue.setText("Not selected");
-        attachmentValue.setText("Not selected");
+        itemValue.setText(LanguageManager.get("adminClaims.notSelected"));
+        claimantValue.setText(LanguageManager.get("adminClaims.notSelected"));
+        emailValue.setText(LanguageManager.get("adminClaims.notSelected"));
+        statusValue.setText(LanguageManager.get("adminClaims.notSelected"));
+        submittedValue.setText(LanguageManager.get("adminClaims.notSelected"));
+        reviewerValue.setText(LanguageManager.get("adminClaims.notSelected"));
+        attachmentValue.setText(LanguageManager.get("adminClaims.notSelected"));
 
         evidenceArea.clear();
         reasonArea.clear();
@@ -892,7 +902,7 @@ public class AdminClaimsScreen {
         }
 
         performAction(
-            "Starting claim review...",
+            LanguageManager.get("adminClaims.startingReview"),
             (claim, admin) ->
                 claimService.startReview(claim.getId(), admin)
         );
@@ -912,14 +922,14 @@ public class AdminClaimsScreen {
 
         if (reason.isBlank()) {
             showError(
-                "Missing Reason",
-                "Please provide a reason before approving this claim."
+                LanguageManager.get("adminClaims.missingReason"),
+                LanguageManager.get("adminClaims.approveReasonRequired")
             );
             return;
         }
 
         performAction(
-            "Approving claim...",
+            LanguageManager.get("adminClaims.approving"),
             (claim, admin) ->
                 claimService.reviewClaim(
                     claim.getId(),
@@ -944,14 +954,14 @@ public class AdminClaimsScreen {
 
         if (reason.isBlank()) {
             showError(
-                "Missing Reason",
-                "Please provide a reason before rejecting this claim."
+                LanguageManager.get("adminClaims.missingReason"),
+                LanguageManager.get("adminClaims.rejectReasonRequired")
             );
             return;
         }
 
         performAction(
-            "Rejecting claim...",
+            LanguageManager.get("adminClaims.rejecting"),
             (claim, admin) ->
                 claimService.reviewClaim(
                     claim.getId(),
@@ -976,10 +986,10 @@ public class AdminClaimsScreen {
             Alert.AlertType.CONFIRMATION
         );
 
-        confirmation.setTitle("Confirm Return");
-        confirmation.setHeaderText("Mark item as returned?");
+        confirmation.setTitle(LanguageManager.get("adminClaims.confirmReturn"));
+        confirmation.setHeaderText(LanguageManager.get("adminClaims.markReturnedQuestion"));
         confirmation.setContentText(
-            "Confirm that this item has been returned to its owner."
+            LanguageManager.get("adminClaims.returnConfirmation")
         );
 
         if (confirmation.showAndWait().isEmpty()
@@ -989,7 +999,7 @@ public class AdminClaimsScreen {
         }
 
         performAction(
-            "Updating return status...",
+            LanguageManager.get("adminClaims.updatingReturn"),
             (claim, admin) ->
                 claimService.markAsReturned(
                     claim.getId(),
@@ -1034,18 +1044,18 @@ public class AdminClaimsScreen {
 
             if (Boolean.TRUE.equals(task.getValue())) {
 
-                operationLabel.setText("Operation completed.");
+                operationLabel.setText(LanguageManager.get("adminClaims.operationCompleted"));
 
                 showMessage(
-                    "Success",
-                    "The claim has been updated successfully."
+                    LanguageManager.get("adminClaims.success"),
+                    LanguageManager.get("adminClaims.updateSuccess")
                 );
 
                 loadClaims();
 
             } else {
 
-                operationLabel.setText("No changes were made.");
+                operationLabel.setText(LanguageManager.get("adminClaims.noChanges"));
 
                 updateActionButtons();
             }
@@ -1055,14 +1065,14 @@ public class AdminClaimsScreen {
 
             Throwable error = task.getException();
 
-            operationLabel.setText("Operation failed.");
+            operationLabel.setText(LanguageManager.get("adminClaims.operationFailed"));
 
             updateActionButtons();
 
             showError(
-                "Operation Failed",
+                LanguageManager.get("adminClaims.operationFailed"),
                 error == null || error.getMessage() == null
-                    ? "Could not update the claim."
+                    ? LanguageManager.get("adminClaims.updateError")
                     : error.getMessage()
             );
 
@@ -1166,8 +1176,8 @@ public class AdminClaimsScreen {
 
             default:
                 showMessage(
-                    "Navigation",
-                    "This screen is not available yet."
+                    LanguageManager.get("adminClaims.navigation"),
+                    LanguageManager.get("adminClaims.notAvailableScreen")
                 );
         }
     }
@@ -1179,22 +1189,22 @@ public class AdminClaimsScreen {
     private String formatStatus(ClaimStatus status) {
 
         if (status == null) {
-            return "Unknown";
+            return LanguageManager.get("adminClaims.unknown");
         }
 
         return switch (status) {
-            case PENDING -> "Pending";
-            case UNDER_REVIEW -> "Under Review";
-            case APPROVED -> "Approved";
-            case REJECTED -> "Rejected";
-            case RETURNED -> "Returned";
+            case PENDING -> LanguageManager.get("adminClaims.pending");
+            case UNDER_REVIEW -> LanguageManager.get("adminClaims.underReview");
+            case APPROVED -> LanguageManager.get("adminClaims.approved");
+            case REJECTED -> LanguageManager.get("adminClaims.rejected");
+            case RETURNED -> LanguageManager.get("adminClaims.returned");
         };
     }
 
     private String safeText(String value) {
 
         return value == null || value.isBlank()
-            ? "Not specified"
+            ? LanguageManager.get("adminClaims.notSpecified")
             : value;
     }
 

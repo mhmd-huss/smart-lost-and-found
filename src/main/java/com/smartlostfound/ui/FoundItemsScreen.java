@@ -44,6 +44,8 @@ import com.smartlostfound.model.SavedSearch;
 import com.smartlostfound.model.User;
 import com.smartlostfound.app.AppSession;
 import com.smartlostfound.service.SavedSearchService;
+import javafx.geometry.NodeOrientation;
+import com.smartlostfound.util.LanguageManager;
 
 public class FoundItemsScreen {
 
@@ -84,7 +86,12 @@ public class FoundItemsScreen {
         root = new BorderPane();
         root.setStyle("-fx-background-color: #F5F3EC;");
 
-        // Sidebar
+        root.setNodeOrientation(
+                LanguageManager.isArabic()
+                        ? NodeOrientation.RIGHT_TO_LEFT
+                        : NodeOrientation.LEFT_TO_RIGHT
+        );
+
         Sidebar sidebar = new Sidebar(
             "Found Items",
             page -> handleNavigation(page)
@@ -92,12 +99,10 @@ public class FoundItemsScreen {
 
         root.setLeft(sidebar);
 
-        // Main content
         VBox content = new VBox(25);
         content.setPadding(new Insets(35, 40, 35, 40));
 
-        // Header
-        Label title = new Label("Found Items");
+        Label title = new Label(LanguageManager.get("found.title"));
         title.setStyle(
             "-fx-font-size: 28px;" +
             "-fx-font-weight: bold;" +
@@ -105,7 +110,7 @@ public class FoundItemsScreen {
         );
 
         Label subtitle = new Label(
-            "Browse items that have been found and reported."
+            LanguageManager.get("found.subtitle")
         );
 
         subtitle.setStyle(
@@ -113,7 +118,10 @@ public class FoundItemsScreen {
             "-fx-text-fill: #78877F;"
         );
 
-        Button reportButton = new Button("+  Report Found Item");
+        Button reportButton = new Button(
+            LanguageManager.get("found.reportButton")
+        );
+
         reportButton.setPrefHeight(42);
         reportButton.setStyle(
             "-fx-background-color: #183D32;" +
@@ -138,10 +146,9 @@ public class FoundItemsScreen {
         header.setAlignment(Pos.CENTER_LEFT);
         HBox.setHgrow(header.getChildren().get(0), Priority.ALWAYS);
 
-        // Search field
         searchField = new TextField();
         searchField.setPromptText(
-            "Search by item name, description, or location..."
+            LanguageManager.get("found.searchPrompt")
         );
         searchField.setPrefHeight(42);
         searchField.setStyle(
@@ -153,60 +160,63 @@ public class FoundItemsScreen {
             "-fx-font-size: 12px;"
         );
 
-        // Category filter
         categoryFilter = new ComboBox<>();
         categoryFilter.getItems().addAll(
-            "All Categories",
-            "Electronics",
-            "Personal Belongings",
-            "Documents & Accessories"
+            LanguageManager.get("found.allCategories"),
+            LanguageManager.get("found.electronics"),
+            LanguageManager.get("found.personalBelongings"),
+            LanguageManager.get("found.documentsAccessories")
         );
-        categoryFilter.setValue("All Categories");
+        categoryFilter.setValue(
+            LanguageManager.get("found.allCategories")
+        );
         categoryFilter.setPrefHeight(42);
 
-        // Status filter
         statusFilter = new ComboBox<>();
         statusFilter.getItems().addAll(
-                "All Statuses",
-                "Available",
-                "Matched",
-                "Claim Pending",
-                "Returned",
-                "Closed"
+            LanguageManager.get("found.allStatuses"),
+            LanguageManager.get("found.available"),
+            LanguageManager.get("found.matched"),
+            LanguageManager.get("found.claimPending"),
+            LanguageManager.get("found.returned"),
+            LanguageManager.get("found.closed")
         );
-        statusFilter.setValue("All Statuses");
+        statusFilter.setValue(
+            LanguageManager.get("found.allStatuses")
+        );
         statusFilter.setPrefHeight(42);
 
-        Button saveSearchButton = new Button("♡ Save Search");
+        Button saveSearchButton = new Button(
+            LanguageManager.get("found.saveSearch")
+        );
 
         saveSearchButton.setPrefHeight(42);
         saveSearchButton.setStyle(
-                "-fx-background-color: #EAF1EC;" +
-                "-fx-text-fill: #245747;" +
-                "-fx-font-size: 12px;" +
-                "-fx-font-weight: bold;" +
-                "-fx-background-radius: 7;" +
-                "-fx-cursor: hand;"
+            "-fx-background-color: #EAF1EC;" +
+            "-fx-text-fill: #245747;" +
+            "-fx-font-size: 12px;" +
+            "-fx-font-weight: bold;" +
+            "-fx-background-radius: 7;" +
+            "-fx-cursor: hand;"
         );
 
         saveSearchButton.setOnAction(e -> saveCurrentSearch());
 
         HBox filters = new HBox(
-                12,
-                searchField,
-                categoryFilter,
-                statusFilter,
-                saveSearchButton
+            12,
+            searchField,
+            categoryFilter,
+            statusFilter,
+            saveSearchButton
         );
 
         filters.setAlignment(Pos.CENTER_LEFT);
         HBox.setHgrow(searchField, Priority.ALWAYS);
 
-        filters.setAlignment(Pos.CENTER_LEFT);
-        HBox.setHgrow(searchField, Priority.ALWAYS);
+        Label resultsTitle = new Label(
+            LanguageManager.get("found.recentItems")
+        );
 
-        // Items section title
-        Label resultsTitle = new Label("Recently Found Items");
         resultsTitle.setStyle(
             "-fx-font-size: 17px;" +
             "-fx-font-weight: bold;" +
@@ -220,7 +230,6 @@ public class FoundItemsScreen {
 
         loadFoundItems();
 
-        // Search and filter listeners
         searchField.textProperty().addListener(
             (observable, oldValue, newValue) -> filterItems()
         );
@@ -252,7 +261,6 @@ public class FoundItemsScreen {
 
         root.setCenter(scrollPane);
 
-        // Keyboard navigation
         KeyboardNavigation.enable(
             root,
             List.copyOf(sidebar.getNavigationButtons())
@@ -264,12 +272,14 @@ public class FoundItemsScreen {
 
         itemsContainer.getChildren().clear();
 
-        Label loadingLabel = new Label("Loading found reports...");
+        Label loadingLabel = new Label(
+            LanguageManager.get("found.loading")
+        );
 
         loadingLabel.setStyle(
-                "-fx-text-fill: #78877F;" +
-                "-fx-font-size: 13px;" +
-                "-fx-padding: 20px;"
+            "-fx-text-fill: #78877F;" +
+            "-fx-font-size: 13px;" +
+            "-fx-padding: 20px;"
         );
 
         itemsContainer.getChildren().add(loadingLabel);
@@ -278,7 +288,6 @@ public class FoundItemsScreen {
 
             @Override
             protected List<ItemReport> call() throws Exception {
-
                 return itemReportService.findByType(ReportType.FOUND);
             }
         };
@@ -295,13 +304,13 @@ public class FoundItemsScreen {
             itemsContainer.getChildren().clear();
 
             Label errorLabel = new Label(
-                    "Could not load found reports from the database."
+                LanguageManager.get("found.loadError")
             );
 
             errorLabel.setStyle(
-                    "-fx-text-fill: #B45B50;" +
-                    "-fx-font-size: 13px;" +
-                    "-fx-padding: 20px;"
+                "-fx-text-fill: #B45B50;" +
+                "-fx-font-size: 13px;" +
+                "-fx-padding: 20px;"
             );
 
             itemsContainer.getChildren().add(errorLabel);
@@ -324,8 +333,13 @@ public class FoundItemsScreen {
                 .trim()
                 .toLowerCase(Locale.ROOT);
 
-        String selectedCategory = categoryFilter.getValue();
-        String selectedStatus = statusFilter.getValue();
+        String selectedCategory = getCategoryFilterValue(
+                categoryFilter.getValue()
+        );
+
+        String selectedStatus = getStatusFilterValue(
+                statusFilter.getValue()
+        );
 
         int resultCount = 0;
 
@@ -342,7 +356,9 @@ public class FoundItemsScreen {
                     ? "Uncategorized"
                     : item.getCategory().getName();
 
-            String status = formatStatus(item.getStatus());
+            String status = getStatusFilterValue(
+                    formatStatus(item.getStatus())
+            );
 
             boolean matchesSearch =
                     title.toLowerCase(Locale.ROOT).contains(searchText)
@@ -374,8 +390,8 @@ public class FoundItemsScreen {
 
             Label emptyMessage = new Label(
                     items.isEmpty()
-                            ? "No found items have been reported yet."
-                            : "No found items match your search."
+                            ? LanguageManager.get("found.noReports")
+                            : LanguageManager.get("found.noMatches")
             );
 
             emptyMessage.setStyle(
@@ -395,15 +411,15 @@ public class FoundItemsScreen {
     private String formatStatus(ItemStatus status) {
 
         if (status == null) {
-            return "Unknown";
+            return LanguageManager.get("found.unknown");
         }
 
         return switch (status) {
-            case OPEN -> "Available";
-            case MATCHED -> "Matched";
-            case CLAIM_PENDING -> "Claim Pending";
-            case RETURNED -> "Returned";
-            case CLOSED -> "Closed";
+            case OPEN -> LanguageManager.get("found.available");
+            case MATCHED -> LanguageManager.get("found.matched");
+            case CLAIM_PENDING -> LanguageManager.get("found.claimPending");
+            case RETURNED -> LanguageManager.get("found.returned");
+            case CLOSED -> LanguageManager.get("found.closed");
         };
     }
 
@@ -445,28 +461,32 @@ public class FoundItemsScreen {
         ImageLoader.load(itemImage, item.getImagePath());
 
         String categoryName = item.getCategory() == null
-                ? "Uncategorized"
-                : item.getCategory().getName();
+                ? LanguageManager.get("found.uncategorized")
+                : getTranslatedCategory(item.getCategory().getName());
 
         String itemStatus = formatStatus(item.getStatus());
 
         String itemDate;
 
+        Locale dateLocale = Locale.forLanguageTag(
+                LanguageManager.getCurrentLanguage()
+        );
+
         if (item.getCreatedAt() != null) {
 
             itemDate = item.getCreatedAt().format(
-                    DateTimeFormatter.ofPattern("MMMM d, yyyy")
+                    DateTimeFormatter.ofPattern("MMMM d, yyyy", dateLocale)
             );
 
         } else if (item.getItemDate() != null) {
 
             itemDate = item.getItemDate().format(
-                    DateTimeFormatter.ofPattern("MMMM d, yyyy")
+                    DateTimeFormatter.ofPattern("MMMM d, yyyy", dateLocale)
             );
 
         } else {
 
-            itemDate = "Unknown date";
+            itemDate = LanguageManager.get("found.unknownDate");
         }
 
         Label category = new Label(categoryName);
@@ -500,7 +520,8 @@ public class FoundItemsScreen {
         );
 
         Label location = new Label(
-                "Location: " + safeText(item.getLocation())
+                LanguageManager.get("found.location")
+                + safeText(item.getLocation())
         );
 
         location.setStyle(
@@ -508,7 +529,9 @@ public class FoundItemsScreen {
                 "-fx-text-fill: #64776C;"
         );
 
-        Label date = new Label("Reported: " + itemDate);
+        Label date = new Label(
+                LanguageManager.get("found.reported") + itemDate
+        );
 
         date.setStyle(
                 "-fx-font-size: 11px;" +
@@ -636,8 +659,8 @@ public class FoundItemsScreen {
 
             default:
                 showMessage(
-                    "Navigation",
-                    page + " screen will be implemented soon."
+                    LanguageManager.get("found.navigation"),
+                    page + LanguageManager.get("found.screenNotImplemented")
                 );
         }
     }
@@ -648,6 +671,7 @@ public class FoundItemsScreen {
         alert.setTitle(title);
         alert.setHeaderText(null);
         alert.setContentText(message);
+
         alert.showAndWait();
     }
 
@@ -769,8 +793,8 @@ public class FoundItemsScreen {
                 }
 
                 showMessage(
-                        "Favorites",
-                        "Could not update this report's favorite status."
+                        LanguageManager.get("found.favorites"),
+                        LanguageManager.get("found.favoriteError")
                 );
             });
 
@@ -788,8 +812,8 @@ public class FoundItemsScreen {
 
         button.setText(
                 isFavorite
-                        ? "♥ Saved"
-                        : "♡ Save"
+                        ? LanguageManager.get("found.favoriteSaved")
+                        : LanguageManager.get("found.favoriteSave")
         );
 
         button.setStyle(
@@ -815,14 +839,22 @@ public class FoundItemsScreen {
         User currentUser = AppSession.getCurrentUser();
 
         if (currentUser == null) {
-            showMessage("Login Required", "Please log in to save searches.");
+            showMessage(
+                    LanguageManager.get("found.loginRequired"),
+                    LanguageManager.get("found.loginRequiredMessage")
+            );
             return;
         }
 
         String keyword = searchField.getText().trim();
 
-        String selectedCategory = categoryFilter.getValue();
-        String selectedStatus = statusFilter.getValue();
+        String selectedCategory = getCategoryFilterValue(
+                categoryFilter.getValue()
+        );
+
+        String selectedStatus = getStatusFilterValue(
+                statusFilter.getValue()
+        );
 
         Integer categoryId = null;
 
@@ -840,8 +872,8 @@ public class FoundItemsScreen {
 
             if (categoryId == null) {
                 showMessage(
-                        "Category Not Found",
-                        "Could not identify the selected category."
+                        LanguageManager.get("found.categoryNotFound"),
+                        LanguageManager.get("found.categoryNotFoundMessage")
                 );
                 return;
             }
@@ -861,22 +893,27 @@ public class FoundItemsScreen {
             };
         }
 
-        // Final copies for use inside the lambda
         final Integer finalCategoryId = categoryId;
         final ItemStatus finalStatus = status;
 
         TextInputDialog dialog = new TextInputDialog();
 
-        dialog.setTitle("Save Search");
-        dialog.setHeaderText("Save your current filters");
-        dialog.setContentText("Search name:");
+        dialog.setTitle(
+                LanguageManager.get("found.saveSearchTitle")
+        );
+        dialog.setHeaderText(
+                LanguageManager.get("found.saveSearchHeader")
+        );
+        dialog.setContentText(
+                LanguageManager.get("found.searchName")
+        );
 
         dialog.showAndWait().ifPresent(name -> {
 
             if (name.isBlank()) {
                 showMessage(
-                        "Invalid Name",
-                        "Please enter a name for this saved search."
+                        LanguageManager.get("found.invalidName"),
+                        LanguageManager.get("found.invalidNameMessage")
                 );
                 return;
             }
@@ -904,13 +941,13 @@ public class FoundItemsScreen {
 
                 if (task.getValue() != null) {
                     showMessage(
-                            "Search Saved",
-                            "Your search has been saved successfully."
+                            LanguageManager.get("found.searchSaved"),
+                            LanguageManager.get("found.searchSavedMessage")
                     );
                 } else {
                     showMessage(
-                            "Save Failed",
-                            "Could not save this search."
+                            LanguageManager.get("found.saveFailed"),
+                            LanguageManager.get("found.saveFailedMessage")
                     );
                 }
             });
@@ -920,9 +957,9 @@ public class FoundItemsScreen {
                 Throwable error = task.getException();
 
                 showMessage(
-                        "Save Failed",
+                        LanguageManager.get("found.saveFailed"),
                         error == null
-                                ? "An error occurred while saving the search."
+                                ? LanguageManager.get("found.saveError")
                                 : error.getMessage()
                 );
             });
@@ -955,7 +992,9 @@ public class FoundItemsScreen {
                                 == pendingSavedSearch.getCategoryId()) {
 
                     categoryFilter.setValue(
-                            item.getCategory().getName()
+                            getTranslatedCategory(
+                                    item.getCategory().getName()
+                            )
                     );
 
                     break;
@@ -966,24 +1005,110 @@ public class FoundItemsScreen {
         if (pendingSavedSearch.getStatus() != null) {
 
             String statusText = switch (pendingSavedSearch.getStatus()) {
-                case OPEN -> "Open";
-                case MATCHED -> "Matched";
-                case CLAIM_PENDING -> "Claim Pending";
-                case RETURNED -> "Returned";
-                case CLOSED -> "Closed";
+                case OPEN -> LanguageManager.get("found.available");
+                case MATCHED -> LanguageManager.get("found.matched");
+                case CLAIM_PENDING ->
+                        LanguageManager.get("found.claimPending");
+                case RETURNED -> LanguageManager.get("found.returned");
+                case CLOSED -> LanguageManager.get("found.closed");
             };
-
-            if (pendingSavedSearch.getReportType() == ReportType.FOUND
-                    && pendingSavedSearch.getStatus()
-                            == com.smartlostfound.model.enums.ItemStatus.OPEN) {
-
-                statusText = "Available";
-            }
 
             statusFilter.setValue(statusText);
         }
 
         pendingSavedSearch = null;
+    }
+
+    private String getCategoryFilterValue(String displayedValue) {
+
+        if (displayedValue == null) {
+            return "";
+        }
+
+        // Convert the translated "All Categories" option back to
+        // the internal value used by the filtering logic.
+        if (displayedValue.equals(
+                LanguageManager.get("found.allCategories"))) {
+            return "All Categories";
+        }
+
+        if (displayedValue.equals(
+                LanguageManager.get("found.electronics"))) {
+            return "Electronics";
+        }
+
+        if (displayedValue.equals(
+                LanguageManager.get("found.personalBelongings"))) {
+            return "Personal Belongings";
+        }
+
+        if (displayedValue.equals(
+                LanguageManager.get("found.documentsAccessories"))) {
+            return "Documents & Accessories";
+        }
+
+        return displayedValue;
+    }
+
+    private String getStatusFilterValue(String displayedValue) {
+
+        if (displayedValue == null) {
+            return "";
+        }
+
+        // Convert the translated "All Statuses" option back to
+        // the internal value used by the filtering logic.
+        if (displayedValue.equals(
+                LanguageManager.get("found.allStatuses"))) {
+            return "All Statuses";
+        }
+
+        if (displayedValue.equals(
+                LanguageManager.get("found.available"))) {
+            return "Available";
+        }
+
+        if (displayedValue.equals(
+                LanguageManager.get("found.matched"))) {
+            return "Matched";
+        }
+
+        if (displayedValue.equals(
+                LanguageManager.get("found.claimPending"))) {
+            return "Claim Pending";
+        }
+
+        if (displayedValue.equals(
+                LanguageManager.get("found.returned"))) {
+            return "Returned";
+        }
+
+        if (displayedValue.equals(
+                LanguageManager.get("found.closed"))) {
+            return "Closed";
+        }
+
+        return displayedValue;
+    }
+
+    private String getTranslatedCategory(String category) {
+
+        if (category == null) {
+            return LanguageManager.get("found.uncategorized");
+        }
+
+        return switch (category) {
+            case "Electronics" ->
+                LanguageManager.get("found.electronics");
+
+            case "Personal Belongings" ->
+                LanguageManager.get("found.personalBelongings");
+
+            case "Documents & Accessories" ->
+                LanguageManager.get("found.documentsAccessories");
+
+            default -> category;
+        };
     }
 
 }

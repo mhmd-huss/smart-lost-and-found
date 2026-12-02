@@ -26,6 +26,8 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import com.smartlostfound.service.MessagingService;
+import javafx.geometry.NodeOrientation;
+import com.smartlostfound.util.LanguageManager;
 
 public class Sidebar extends VBox {
 
@@ -58,8 +60,14 @@ public class Sidebar extends VBox {
             "-fx-background-color: #183D32;"
         );
 
+        setNodeOrientation(
+            LanguageManager.isArabic()
+                ? NodeOrientation.RIGHT_TO_LEFT
+                : NodeOrientation.LEFT_TO_RIGHT
+        );
+
         // Application logo
-        Label logo = new Label("SMART LOST & FOUND");
+        Label logo = new Label(LanguageManager.get("sidebar.logo"));
 
         logo.setStyle(
             "-fx-text-fill: #D6AA57;" +
@@ -68,7 +76,7 @@ public class Sidebar extends VBox {
             "-fx-font-family: 'Segoe UI';"
         );
 
-        Label subtitle = new Label("RECONNECTING PEOPLE");
+        Label subtitle = new Label(LanguageManager.get("sidebar.subtitle"));
 
         subtitle.setStyle(
             "-fx-text-fill: #AFC2B7;" +
@@ -121,7 +129,9 @@ public class Sidebar extends VBox {
         );
 
         // Claims button text
-        Label claimsText = new Label("✓   Claims");
+        Label claimsText = new Label(
+            "✓   " + LanguageManager.get("sidebar.claims")
+        );
 
         claimsText.setStyle(
                 "-fx-text-fill: #D5E0D9;" +
@@ -155,6 +165,7 @@ public class Sidebar extends VBox {
                 unreadMessagesBadge
         );
 
+        claimsContent.setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
         claimsContent.setAlignment(Pos.CENTER_LEFT);
         claimsContent.setPrefWidth(185);
 
@@ -169,7 +180,9 @@ public class Sidebar extends VBox {
         );
 
         // Notification button content
-        Label notificationText = new Label("♧   Notifications");
+        Label notificationText = new Label(
+            "♧   " + LanguageManager.get("sidebar.notifications")
+        );
 
         notificationText.setStyle(
                 "-fx-text-fill: #D5E0D9;" +
@@ -204,6 +217,7 @@ public class Sidebar extends VBox {
                 unreadBadge
         );
 
+        notificationContent.setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
         notificationContent.setAlignment(Pos.CENTER_LEFT);
         notificationContent.setPrefWidth(185);
 
@@ -287,11 +301,11 @@ public class Sidebar extends VBox {
 
         String displayName = currentUser != null
                 ? currentUser.getFullName()
-                : "Guest";
+                : LanguageManager.get("sidebar.guest");
 
         String accountType = currentUser != null
                 ? currentUser.getRole().name()
-                : "Guest";
+                : LanguageManager.get("sidebar.guest");
 
         String initials = getInitials(displayName);
 
@@ -334,7 +348,9 @@ public class Sidebar extends VBox {
         userDetails.setAlignment(Pos.CENTER_LEFT);
 
         // Logout button
-        Button logoutButton = new Button("↪   Sign Out");
+        Button logoutButton = new Button(
+            "↪   " + LanguageManager.get("sidebar.signOut")
+        );
 
         logoutButton.setMaxWidth(Double.MAX_VALUE);
         logoutButton.setPrefHeight(38);
@@ -376,6 +392,7 @@ public class Sidebar extends VBox {
         });
     }
 
+    
     private Button createNavigationButton(
         String text,
         String page,
@@ -383,11 +400,94 @@ public class Sidebar extends VBox {
         Consumer<String> onNavigate
     ) {
 
-        Button button = new Button(text);
+        String translationKey;
+
+        switch (page) {
+            case "Dashboard":
+                translationKey = "sidebar.dashboard";
+                break;
+
+            case "Lost Items":
+                translationKey = "sidebar.lostItems";
+                break;
+
+            case "Found Items":
+                translationKey = "sidebar.foundItems";
+                break;
+
+            case "Saved Searches":
+                translationKey = "sidebar.savedSearches";
+                break;
+
+            case "Favorites":
+                translationKey = "sidebar.favorites";
+                break;
+
+            case "Potential Matches":
+                translationKey = "sidebar.matches";
+                break;
+
+            case "Report Item":
+                translationKey = "sidebar.report";
+                break;
+
+            case "Claims":
+                translationKey = "sidebar.claims";
+                break;
+
+            case "Claims Review":
+                translationKey = "sidebar.claimsReview";
+                break;
+
+            case "Notifications":
+                translationKey = "sidebar.notifications";
+                break;
+
+            case "Profile":
+                translationKey = "sidebar.profile";
+                break;
+
+            case "Settings":
+                translationKey = "sidebar.settings";
+                break;
+
+            default:
+                translationKey = page;
+        }
+
+        String icon = "";
+
+        switch (page) {
+            case "Dashboard": icon = "▦   "; break;
+            case "Lost Items": icon = "⌕   "; break;
+            case "Found Items": icon = "◇   "; break;
+            case "Saved Searches": icon = "⌕   "; break;
+            case "Favorites": icon = "♡   "; break;
+            case "Potential Matches": icon = "✧   "; break;
+            case "Report Item": icon = "+   "; break;
+            case "Claims": icon = "✓   "; break;
+            case "Claims Review": icon = "⚖   "; break;
+            case "Profile": icon = "◉   "; break;
+            case "Settings": icon = "⚙   "; break;
+        }
+
+        Button button = new Button(
+            icon + LanguageManager.get(translationKey)
+        );
+
+        button.setNodeOrientation(
+            LanguageManager.isArabic()
+                ? NodeOrientation.RIGHT_TO_LEFT
+                : NodeOrientation.LEFT_TO_RIGHT
+        );
 
         button.setMaxWidth(Double.MAX_VALUE);
         button.setPrefHeight(44);
-        button.setAlignment(Pos.CENTER_LEFT);
+        button.setAlignment(
+            LanguageManager.isArabic()
+                ? Pos.CENTER_RIGHT
+                : Pos.CENTER_LEFT
+        );
 
         boolean active = page.equals(activePage);
 
@@ -447,6 +547,7 @@ public class Sidebar extends VBox {
 
         return button;
     }
+
 
     private void startNotificationPolling() {
 

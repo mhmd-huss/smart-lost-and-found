@@ -1,12 +1,23 @@
 
 package com.smartlostfound.ui;
 
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
+import com.smartlostfound.app.AppSession;
+import com.smartlostfound.model.Claim;
+import com.smartlostfound.model.User;
+import com.smartlostfound.model.enums.ClaimStatus;
+import com.smartlostfound.service.ClaimService;
 import com.smartlostfound.util.KeyboardNavigation;
+import com.smartlostfound.util.LanguageManager;
 
+import javafx.concurrent.Task;
 import javafx.geometry.Insets;
+import javafx.geometry.NodeOrientation;
 import javafx.geometry.Pos;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
@@ -20,17 +31,6 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
-
-import java.time.format.DateTimeFormatter;
-import java.util.Locale;
-
-import com.smartlostfound.app.AppSession;
-import com.smartlostfound.model.Claim;
-import com.smartlostfound.model.User;
-import com.smartlostfound.model.enums.ClaimStatus;
-import com.smartlostfound.service.ClaimService;
-
-import javafx.concurrent.Task;
 
 public class ClaimsScreen {
 
@@ -60,20 +60,34 @@ public class ClaimsScreen {
         root = new BorderPane();
         root.setStyle("-fx-background-color: #F5F3EC;");
 
-        // Sidebar
+        root.setNodeOrientation(
+            LanguageManager.isArabic()
+                ? NodeOrientation.RIGHT_TO_LEFT
+                : NodeOrientation.LEFT_TO_RIGHT
+        );
+
         Sidebar sidebar = new Sidebar(
             "Claims",
             page -> handleNavigation(page)
         );
 
+        // BorderPane mirrors its left/right slots under RTL orientation.
+        // Use the logical left slot so the sidebar appears on the visual right.
         root.setLeft(sidebar);
 
-        // Main content
         VBox content = new VBox(25);
+        content.setNodeOrientation(
+            LanguageManager.isArabic()
+                ? NodeOrientation.RIGHT_TO_LEFT
+                : NodeOrientation.LEFT_TO_RIGHT
+        );
         content.setPadding(new Insets(35, 40, 35, 40));
 
         // Header
-        Label title = new Label("Claims Management");
+        Label title = new Label(
+            LanguageManager.get("claims.title")
+        );
+
         title.setStyle(
             "-fx-font-size: 28px;" +
             "-fx-font-weight: bold;" +
@@ -81,7 +95,7 @@ public class ClaimsScreen {
         );
 
         Label subtitle = new Label(
-            "Track your submitted claims and their review progress."
+            LanguageManager.get("claims.subtitle")
         );
 
         subtitle.setStyle(
@@ -92,17 +106,38 @@ public class ClaimsScreen {
         VBox header = new VBox(7, title, subtitle);
 
         // Summary cards
-        HBox summaryCards = new HBox(15,
-            createSummaryCard("Total Claims", "0", "#EAF1EC"),
-            createSummaryCard("Pending", "0", "#FFF4DF"),
-            createSummaryCard("Approved", "0", "#EAF1EC"),
-            createSummaryCard("Rejected", "0", "#FCEBE8")
+        HBox summaryCards = new HBox(
+            15,
+            createSummaryCard(
+                LanguageManager.get("claims.total"),
+                "#EAF1EC",
+                0
+            ),
+            createSummaryCard(
+                LanguageManager.get("claims.pending"),
+                "#FFF4DF",
+                1
+            ),
+            createSummaryCard(
+                LanguageManager.get("claims.approved"),
+                "#EAF1EC",
+                2
+            ),
+            createSummaryCard(
+                LanguageManager.get("claims.rejected"),
+                "#FCEBE8",
+                3
+            )
         );
 
         // Search
         searchField = new TextField();
-        searchField.setPromptText("Search by item name...");
+        searchField.setPromptText(
+            LanguageManager.get("claims.searchPrompt")
+        );
+
         searchField.setPrefHeight(42);
+
         searchField.setStyle(
             "-fx-background-color: white;" +
             "-fx-background-radius: 7;" +
@@ -114,24 +149,45 @@ public class ClaimsScreen {
 
         // Status filter
         statusFilter = new ComboBox<>();
+
         statusFilter.getItems().addAll(
-            "All Statuses",
-            "Pending",
-            "Under Review",
-            "Approved",
-            "Rejected",
-            "Returned"
+            LanguageManager.get("claims.allStatuses"),
+            LanguageManager.get("claims.pending"),
+            LanguageManager.get("claims.underReview"),
+            LanguageManager.get("claims.approved"),
+            LanguageManager.get("claims.rejected"),
+            LanguageManager.get("claims.returned")
         );
 
-        statusFilter.setValue("All Statuses");
+        statusFilter.setValue(
+            LanguageManager.get("claims.allStatuses")
+        );
+
         statusFilter.setPrefHeight(42);
 
-        HBox filters = new HBox(12, searchField, statusFilter);
-        filters.setAlignment(Pos.CENTER_LEFT);
+        HBox filters = new HBox(
+            12,
+            searchField,
+            statusFilter
+        );
+
+        filters.setNodeOrientation(
+            LanguageManager.isArabic()
+                ? NodeOrientation.RIGHT_TO_LEFT
+                : NodeOrientation.LEFT_TO_RIGHT
+        );
+        filters.setAlignment(
+            LanguageManager.isArabic()
+                ? Pos.CENTER_RIGHT
+                : Pos.CENTER_LEFT
+        );
         HBox.setHgrow(searchField, Priority.ALWAYS);
 
         // Claims section
-        Label claimsTitle = new Label("Your Claims");
+        Label claimsTitle = new Label(
+            LanguageManager.get("claims.yourClaims")
+        );
+
         claimsTitle.setStyle(
             "-fx-font-size: 17px;" +
             "-fx-font-weight: bold;" +
@@ -142,17 +198,6 @@ public class ClaimsScreen {
         claimsContainer.setHgap(18);
         claimsContainer.setVgap(18);
         claimsContainer.setPrefWrapLength(850);
-
-        loadClaims();
-
-        // Listeners
-        searchField.textProperty().addListener(
-            (observable, oldValue, newValue) -> filterClaims()
-        );
-
-        statusFilter.valueProperty().addListener(
-            (observable, oldValue, newValue) -> filterClaims()
-        );
 
         VBox mainContent = new VBox(
             22,
@@ -167,6 +212,7 @@ public class ClaimsScreen {
 
         ScrollPane scrollPane = new ScrollPane(content);
         scrollPane.setFitToWidth(true);
+
         scrollPane.setStyle(
             "-fx-background: #F5F3EC;" +
             "-fx-background-color: transparent;"
@@ -174,7 +220,18 @@ public class ClaimsScreen {
 
         root.setCenter(scrollPane);
 
-        // Keyboard navigation
+        // Listeners
+        searchField.textProperty().addListener(
+            (observable, oldValue, newValue) -> filterClaims()
+        );
+
+        statusFilter.valueProperty().addListener(
+            (observable, oldValue, newValue) -> filterClaims()
+        );
+
+        // Load actual claims from the database
+        loadClaims();
+
         KeyboardNavigation.enable(
             root,
             List.copyOf(sidebar.getNavigationButtons())
@@ -183,13 +240,14 @@ public class ClaimsScreen {
 
     private VBox createSummaryCard(
         String title,
-        String value,
-        String backgroundColor
+        String backgroundColor,
+        int index
     ) {
 
         VBox card = new VBox(10);
         card.setPadding(new Insets(17));
         card.setPrefWidth(180);
+
         card.setStyle(
             "-fx-background-color: white;" +
             "-fx-background-radius: 9;" +
@@ -197,21 +255,23 @@ public class ClaimsScreen {
             "-fx-border-radius: 9;"
         );
 
-        Label valueLabel = new Label(value);
+        Label valueLabel = new Label("0");
+
         valueLabel.setStyle(
             "-fx-font-size: 23px;" +
             "-fx-font-weight: bold;" +
             "-fx-text-fill: #183D32;"
         );
 
-        switch (title) {
-            case "Total Claims" -> totalClaimsValue = valueLabel;
-            case "Pending" -> pendingClaimsValue = valueLabel;
-            case "Approved" -> approvedClaimsValue = valueLabel;
-            case "Rejected" -> rejectedClaimsValue = valueLabel;
+        switch (index) {
+            case 0 -> totalClaimsValue = valueLabel;
+            case 1 -> pendingClaimsValue = valueLabel;
+            case 2 -> approvedClaimsValue = valueLabel;
+            case 3 -> rejectedClaimsValue = valueLabel;
         }
 
         Label titleLabel = new Label(title);
+
         titleLabel.setStyle(
             "-fx-font-size: 11px;" +
             "-fx-text-fill: #78877F;"
@@ -222,11 +282,17 @@ public class ClaimsScreen {
         return card;
     }
 
+    // =========================================
+    // LOAD CLAIMS FROM DATABASE
+    // =========================================
+
     private void loadClaims() {
 
         claimsContainer.getChildren().clear();
 
-        Label loadingLabel = new Label("Loading your claims...");
+        Label loadingLabel = new Label(
+            LanguageManager.get("claims.loading")
+        );
 
         loadingLabel.setStyle(
             "-fx-text-fill: #78877F;" +
@@ -239,7 +305,12 @@ public class ClaimsScreen {
         User currentUser = AppSession.getCurrentUser();
 
         if (currentUser == null) {
-            showMessage("Session Error", "Please log in again.");
+
+            showMessage(
+                LanguageManager.get("claims.sessionError"),
+                LanguageManager.get("claims.loginAgain")
+            );
+
             return;
         }
 
@@ -257,7 +328,11 @@ public class ClaimsScreen {
 
         task.setOnSucceeded(event -> {
 
-            claims = task.getValue();
+            List<Claim> result = task.getValue();
+
+            claims = result == null
+                ? new ArrayList<>()
+                : result;
 
             updateSummaryCards();
             filterClaims();
@@ -266,12 +341,13 @@ public class ClaimsScreen {
         task.setOnFailed(event -> {
 
             claims.clear();
+
             updateSummaryCards();
 
             claimsContainer.getChildren().clear();
 
             Label errorLabel = new Label(
-                "Could not load your claims from the database."
+                LanguageManager.get("claims.loadError")
             );
 
             errorLabel.setStyle(
@@ -282,13 +358,19 @@ public class ClaimsScreen {
 
             claimsContainer.getChildren().add(errorLabel);
 
-            task.getException().printStackTrace();
+            if (task.getException() != null) {
+                task.getException().printStackTrace();
+            }
         });
 
         Thread thread = new Thread(task, "claims-loader");
         thread.setDaemon(true);
         thread.start();
     }
+
+    // =========================================
+    // UPDATE SUMMARY CARDS
+    // =========================================
 
     private void updateSummaryCards() {
 
@@ -323,40 +405,32 @@ public class ClaimsScreen {
         rejectedClaimsValue.setText(String.valueOf(rejected));
     }
 
+    // =========================================
+    // FILTER CLAIMS
+    // =========================================
+
     private void filterClaims() {
 
         claimsContainer.getChildren().clear();
 
         String searchText = searchField.getText()
             .trim()
-            .toLowerCase(Locale.ROOT);
+            .toLowerCase();
 
-        String selectedStatus = statusFilter.getValue();
+        ClaimStatus selectedStatus = getSelectedStatus();
 
         int resultCount = 0;
 
         for (Claim claim : claims) {
 
-            String itemName = claim.getFoundReport() == null
-                ? ""
-                : safeText(claim.getFoundReport().getTitle());
-
-            String location = claim.getFoundReport() == null
-                ? ""
-                : safeText(claim.getFoundReport().getLocation());
-
-            String evidence = safeText(claim.getEvidenceDescription());
-
-            String status = formatStatus(claim.getStatus());
+            String itemName = getItemName(claim);
 
             boolean matchesSearch =
-                itemName.toLowerCase(Locale.ROOT).contains(searchText)
-                || location.toLowerCase(Locale.ROOT).contains(searchText)
-                || evidence.toLowerCase(Locale.ROOT).contains(searchText);
+                itemName.toLowerCase().contains(searchText);
 
             boolean matchesStatus =
-                "All Statuses".equals(selectedStatus)
-                || status.equals(selectedStatus);
+                selectedStatus == null ||
+                claim.getStatus() == selectedStatus;
 
             if (matchesSearch && matchesStatus) {
 
@@ -371,9 +445,7 @@ public class ClaimsScreen {
         if (resultCount == 0) {
 
             Label emptyMessage = new Label(
-                claims.isEmpty()
-                    ? "You haven't submitted any claims yet."
-                    : "No claims match your search."
+                LanguageManager.get("claims.noResults")
             );
 
             emptyMessage.setStyle(
@@ -386,10 +458,45 @@ public class ClaimsScreen {
         }
     }
 
+    private ClaimStatus getSelectedStatus() {
+
+        String selected = statusFilter.getValue();
+
+        if (selected == null ||
+            selected.equals(LanguageManager.get("claims.allStatuses"))) {
+            return null;
+        }
+
+        if (selected.equals(LanguageManager.get("claims.pending"))) {
+            return ClaimStatus.PENDING;
+        }
+
+        if (selected.equals(LanguageManager.get("claims.underReview"))) {
+            return ClaimStatus.UNDER_REVIEW;
+        }
+
+        if (selected.equals(LanguageManager.get("claims.approved"))) {
+            return ClaimStatus.APPROVED;
+        }
+
+        if (selected.equals(LanguageManager.get("claims.rejected"))) {
+            return ClaimStatus.REJECTED;
+        }
+
+        if (selected.equals(LanguageManager.get("claims.returned"))) {
+            return ClaimStatus.RETURNED;
+        }
+
+        return null;
+    }
+
+    // =========================================
+    // CREATE CLAIM CARD
+    // =========================================
+
     private VBox createClaimCard(Claim claim) {
 
         VBox card = new VBox(13);
-
         card.setPrefWidth(350);
         card.setMinHeight(190);
         card.setPadding(new Insets(18));
@@ -401,52 +508,43 @@ public class ClaimsScreen {
             "-fx-border-radius: 10;"
         );
 
-        String itemName = claim.getFoundReport() == null
-            ? "Unknown Item"
-            : safeText(claim.getFoundReport().getTitle());
+        Label itemName = new Label(getItemName(claim));
 
-        String location = claim.getFoundReport() == null
-            ? "Not specified"
-            : safeText(claim.getFoundReport().getLocation());
-
-        String submittedDate = claim.getSubmittedAt() == null
-            ? "Unknown date"
-            : claim.getSubmittedAt().format(
-                DateTimeFormatter.ofPattern("MMMM d, yyyy")
-            );
-
-        String statusText = formatStatus(claim.getStatus());
-
-        Label itemNameLabel = new Label(itemName);
-
-        itemNameLabel.setStyle(
+        itemName.setStyle(
             "-fx-font-size: 16px;" +
             "-fx-font-weight: bold;" +
             "-fx-text-fill: #183D32;"
         );
 
-        Label dateLabel = new Label(
-            "Submitted: " + submittedDate
+        Label submittedDate = new Label(
+            LanguageManager.get("claims.submitted") + " " +
+            formatDate(claim.getSubmittedAt())
         );
 
-        dateLabel.setStyle(
+        submittedDate.setStyle(
             "-fx-font-size: 11px;" +
             "-fx-text-fill: #78877F;"
         );
 
-        Label locationLabel = new Label(
-            "Item Location: " + location
+        Label location = new Label(
+            LanguageManager.get("claims.itemLocation") + " " +
+            getItemLocation(claim)
         );
 
-        locationLabel.setStyle(
+        location.setStyle(
             "-fx-font-size: 11px;" +
             "-fx-text-fill: #64776C;"
         );
 
-        Label status = new Label(statusText);
-        status.setStyle(getStatusStyle(statusText));
+        Label status = new Label(
+            getTranslatedClaimStatus(claim.getStatus())
+        );
 
-        Button detailsButton = new Button("View Details");
+        status.setStyle(getStatusStyle(claim.getStatus()));
+
+        Button detailsButton = new Button(
+            LanguageManager.get("claims.viewDetails")
+        );
 
         detailsButton.setPrefHeight(34);
 
@@ -458,81 +556,63 @@ public class ClaimsScreen {
             "-fx-cursor: hand;"
         );
 
-        detailsButton.setOnAction(e -> showClaimDetails(claim));
-
-        Button messageButton = new Button("Message");
-
-        messageButton.setPrefHeight(34);
-
-        messageButton.setStyle(
-            "-fx-background-color: #183D32;" +
-            "-fx-text-fill: white;" +
-            "-fx-background-radius: 6;" +
-            "-fx-font-size: 11px;" +
-            "-fx-cursor: hand;"
+        detailsButton.setOnAction(
+            event -> showClaimDetails(claim)
         );
 
-        messageButton.setVisible(
-            claim.getStatus() == ClaimStatus.APPROVED
-        );
-
-        messageButton.setManaged(
-            claim.getStatus() == ClaimStatus.APPROVED
-        );
-
-        messageButton.setOnAction(e -> {
-
-            MessagingScreen messagingScreen =
-                    new MessagingScreen(stage, claim.getId());
-
-            stage.getScene().setRoot(messagingScreen.getView());
-        });
-
-        HBox bottom = new HBox(
-            10,
-            status,
-            messageButton,
-            detailsButton
-        );
+        HBox bottom = new HBox(10, status, detailsButton);
         bottom.setAlignment(Pos.CENTER_RIGHT);
+
         HBox.setHgrow(status, Priority.ALWAYS);
 
         card.getChildren().addAll(
-            itemNameLabel,
-            dateLabel,
-            locationLabel,
+            itemName,
+            submittedDate,
+            location,
             bottom
         );
 
         return card;
     }
 
-    private String getStatusStyle(String status) {
+    // =========================================
+    // STATUS STYLE
+    // =========================================
+
+    private String getStatusStyle(ClaimStatus status) {
 
         String background;
         String textColor;
 
-        switch (status) {
+        if (status == null) {
 
-            case "Approved":
-            case "Returned":
-                background = "#EAF1EC";
-                textColor = "#245747";
-                break;
+            background = "#F5F3EC";
+            textColor = "#64776C";
 
-            case "Rejected":
-                background = "#FCEBE8";
-                textColor = "#A34C43";
-                break;
+        } else {
 
-            case "Under Review":
-                background = "#FFF4DF";
-                textColor = "#9B7130";
-                break;
+            switch (status) {
 
-            default:
-                background = "#F5F3EC";
-                textColor = "#64776C";
+                case APPROVED:
+                case RETURNED:
+                    background = "#EAF1EC";
+                    textColor = "#245747";
+                    break;
+
+                case REJECTED:
+                    background = "#FCEBE8";
+                    textColor = "#A34C43";
+                    break;
+
+                case UNDER_REVIEW:
+                    background = "#FFF4DF";
+                    textColor = "#9B7130";
+                    break;
+
+                default:
+                    background = "#F5F3EC";
+                    textColor = "#64776C";
+            }
         }
 
         return
@@ -544,45 +624,118 @@ public class ClaimsScreen {
             "-fx-font-weight: bold;";
     }
 
+    // =========================================
+    // CLAIM DETAILS
+    // =========================================
+
     private void showClaimDetails(Claim claim) {
 
-        String itemName = claim.getFoundReport() == null
-            ? "Unknown"
-            : safeText(claim.getFoundReport().getTitle());
+        showMessage(
+            LanguageManager.get("claims.detailsTitle"),
 
-        String location = claim.getFoundReport() == null
-            ? "Not specified"
-            : safeText(claim.getFoundReport().getLocation());
+            LanguageManager.get("claims.item") + " " +
+            getItemName(claim) +
 
-        String submittedDate = claim.getSubmittedAt() == null
-            ? "Unknown"
-            : claim.getSubmittedAt().toString();
+            "\n" +
+            LanguageManager.get("claims.submitted") + " " +
+            formatDate(claim.getSubmittedAt()) +
 
-        String reviewedDate = claim.getReviewedAt() == null
-            ? "Not reviewed yet"
-            : claim.getReviewedAt().toString();
+            "\n" +
+            LanguageManager.get("claims.location") + " " +
+            getItemLocation(claim) +
 
-        String reviewer = claim.getReviewer() == null
-            ? "Not assigned"
-            : safeText(claim.getReviewer().getFullName());
+            "\n" +
+            LanguageManager.get("claims.status") + " " +
+            getTranslatedClaimStatus(claim.getStatus()) +
 
-        String reason = claim.getReviewReason() == null
-            ? "No review reason provided."
-            : claim.getReviewReason();
+            "\n\n" +
+            LanguageManager.get("claims.evidence") + " " +
+            safeText(
+                claim.getEvidenceDescription()
+            ) +
 
-        String details =
-            "Item: " + itemName +
-            "\nLocation: " + location +
-            "\nStatus: " + formatStatus(claim.getStatus()) +
-            "\nSubmitted: " + submittedDate +
-            "\n\nEvidence Description:\n" +
-            safeText(claim.getEvidenceDescription()) +
-            "\n\nReviewer: " + reviewer +
-            "\nReviewed: " + reviewedDate +
-            "\nReview Reason: " + reason;
-
-        showMessage("Claim Details", details);
+            "\n\n" +
+            LanguageManager.get("claims.detailsUnavailable")
+        );
     }
+
+    // =========================================
+    // HELPER METHODS
+    // =========================================
+
+    private String getItemName(Claim claim) {
+
+        if (claim == null || claim.getFoundReport() == null) {
+            return LanguageManager.get("claims.unknownItem");
+        }
+
+        return safeText(
+            claim.getFoundReport().getTitle()
+        );
+    }
+
+    private String getItemLocation(Claim claim) {
+
+        if (claim == null || claim.getFoundReport() == null) {
+            return LanguageManager.get("claims.notSpecified");
+        }
+
+        return safeText(
+            claim.getFoundReport().getLocation()
+        );
+    }
+
+    private String safeText(String value) {
+
+        return value == null || value.isBlank()
+            ? LanguageManager.get("claims.notSpecified")
+            : value;
+    }
+
+    private String formatDate(LocalDateTime date) {
+
+        if (date == null) {
+            return LanguageManager.get("claims.unknownDate");
+        }
+
+        Locale locale = LanguageManager.isArabic()
+            ? Locale.forLanguageTag("ar")
+            : Locale.ENGLISH;
+
+        DateTimeFormatter formatter =
+            DateTimeFormatter.ofPattern("MMM d, yyyy", locale);
+
+        return date.format(formatter);
+    }
+
+    private String getTranslatedClaimStatus(ClaimStatus status) {
+
+        if (status == null) {
+            return LanguageManager.get("claims.unknownStatus");
+        }
+
+        return switch (status) {
+
+            case PENDING ->
+                LanguageManager.get("claims.pending");
+
+            case UNDER_REVIEW ->
+                LanguageManager.get("claims.underReview");
+
+            case APPROVED ->
+                LanguageManager.get("claims.approved");
+
+            case REJECTED ->
+                LanguageManager.get("claims.rejected");
+
+            case RETURNED ->
+                LanguageManager.get("claims.returned");
+        };
+    }
+
+    // =========================================
+    // NAVIGATION
+    // =========================================
 
     private void handleNavigation(String page) {
 
@@ -607,7 +760,9 @@ public class ClaimsScreen {
                 break;
 
             case "Report Item":
-                ReportItemScreen reportScreen = new ReportItemScreen(stage);
+                ReportItemScreen reportScreen =
+                    new ReportItemScreen(stage);
+
                 stage.getScene().setRoot(reportScreen.getView());
                 break;
 
@@ -615,14 +770,16 @@ public class ClaimsScreen {
                 LoginScreen loginScreen = new LoginScreen(stage);
                 stage.getScene().setRoot(loginScreen.getView());
                 break;
-            
+
             case "Notifications":
                 NotificationsScreen notificationsScreen =
                     new NotificationsScreen(stage);
 
-                stage.getScene().setRoot(notificationsScreen.getView());
+                stage.getScene().setRoot(
+                    notificationsScreen.getView()
+                );
                 break;
-            
+
             case "Profile":
                 ProfileScreen profileScreen = new ProfileScreen(stage);
                 stage.getScene().setRoot(profileScreen.getView());
@@ -634,68 +791,58 @@ public class ClaimsScreen {
                 break;
 
             case "Claims Review":
-                AdminClaimsScreen adminClaims = new AdminClaimsScreen(stage);
+                AdminClaimsScreen adminClaims =
+                    new AdminClaimsScreen(stage);
+
                 stage.getScene().setRoot(adminClaims.getView());
                 break;
-            
+
             case "Saved Searches":
                 SavedSearchesScreen savedSearches =
-                        new SavedSearchesScreen(stage);
+                    new SavedSearchesScreen(stage);
 
                 stage.getScene().setRoot(savedSearches.getView());
                 break;
 
             case "Potential Matches":
                 PotentialMatchesScreen matchesScreen =
-                        new PotentialMatchesScreen(stage);
+                    new PotentialMatchesScreen(stage);
 
                 stage.getScene().setRoot(matchesScreen.getView());
                 break;
 
             case "Favorites":
-                FavoritesScreen favorites = new FavoritesScreen(stage);
+                FavoritesScreen favorites =
+                    new FavoritesScreen(stage);
+
                 stage.getScene().setRoot(favorites.getView());
                 break;
 
             default:
                 showMessage(
-                    "Navigation",
-                    page + " screen will be implemented soon."
+                    LanguageManager.get("claims.navigation"),
+                    page + " " +
+                    LanguageManager.get("claims.comingSoon")
                 );
         }
     }
 
+    // =========================================
+    // MESSAGE
+    // =========================================
+
     private void showMessage(String title, String message) {
 
         Alert alert = new Alert(Alert.AlertType.INFORMATION);
+
         alert.setTitle(title);
         alert.setHeaderText(null);
         alert.setContentText(message);
+
         alert.showAndWait();
     }
 
     public BorderPane getView() {
         return root;
-    }
-
-    private String safeText(String value) {
-        return value == null || value.isBlank()
-            ? "Not specified"
-            : value;
-    }
-
-    private String formatStatus(ClaimStatus status) {
-
-        if (status == null) {
-            return "Unknown";
-        }
-
-        return switch (status) {
-            case PENDING -> "Pending";
-            case UNDER_REVIEW -> "Under Review";
-            case APPROVED -> "Approved";
-            case REJECTED -> "Rejected";
-            case RETURNED -> "Returned";
-        };
     }
 }

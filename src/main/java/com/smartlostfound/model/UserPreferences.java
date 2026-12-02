@@ -15,6 +15,8 @@ public class UserPreferences {
     private boolean publicProfile = true;
     private boolean showEmail = false;
 
+    private String language = "en";
+
     public UserPreferences() {
     }
 
@@ -92,5 +94,13 @@ public class UserPreferences {
 
     public void setShowEmail(boolean showEmail) {
         this.showEmail = showEmail;
+    }
+
+    public String getLanguage() {
+        return language;
+    }
+
+    public void setLanguage(String language) {
+        this.language = language;
     }
 }

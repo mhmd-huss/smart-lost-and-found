@@ -20,12 +20,16 @@ import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 
 import java.time.format.DateTimeFormatter;
+import java.util.Locale;
 
 import com.smartlostfound.app.AppSession;
 import com.smartlostfound.model.User;
 import com.smartlostfound.service.UserService;
 
 import javafx.concurrent.Task;
+import javafx.geometry.NodeOrientation;
+import javafx.scene.Parent;
+import com.smartlostfound.util.LanguageManager;
 
 public class ProfileScreen {
 
@@ -78,6 +82,11 @@ public class ProfileScreen {
         // Main content
         VBox content = new VBox(25);
         content.setPadding(new Insets(35, 40, 35, 40));
+        content.setNodeOrientation(
+            LanguageManager.isArabic()
+                ? NodeOrientation.RIGHT_TO_LEFT
+                : NodeOrientation.LEFT_TO_RIGHT
+        );
 
         // Header
         Label title = new Label("My Profile");
@@ -302,6 +311,26 @@ public class ProfileScreen {
         );
 
         root.setCenter(scrollPane);
+
+        root.setNodeOrientation(
+            LanguageManager.isArabic()
+                ? NodeOrientation.RIGHT_TO_LEFT
+                : NodeOrientation.LEFT_TO_RIGHT
+        );
+
+        // ScrollPane content is not traversed as a normal child of the root.
+        // Translate the content directly so every profile label and button is covered.
+        applyProfileTranslations(content);
+
+        currentPasswordField.setPromptText(
+            LanguageManager.get("profile.currentPassword")
+        );
+        newPasswordField.setPromptText(
+            LanguageManager.get("profile.newPassword")
+        );
+        confirmPasswordField.setPromptText(
+            LanguageManager.get("profile.confirmPassword")
+        );
 
         // Keyboard navigation
         KeyboardNavigation.enable(
@@ -656,9 +685,9 @@ public class ProfileScreen {
     private void showMessage(String title, String message) {
 
         Alert alert = new Alert(Alert.AlertType.INFORMATION);
-        alert.setTitle(title);
+        alert.setTitle(translateProfileText(title));
         alert.setHeaderText(null);
-        alert.setContentText(message);
+        alert.setContentText(translateProfileText(message));
         alert.showAndWait();
     }
 
@@ -701,22 +730,40 @@ public class ProfileScreen {
             // Header
             displayNameLabel.setText(user.getFullName());
             accountRoleLabel.setText(
-                    getRoleDisplayName(user) + " Account"
+                getRoleDisplayName(user) + " " +
+                    LanguageManager.get("profile.accountSuffix")
             );
 
             avatarLabel.setText(getInitials(user.getFullName()));
 
             // Account information
-            roleValueLabel.setText(getRoleDisplayName(user));
+            roleValueLabel.setText(
+                LanguageManager.get(
+                    user.getRole() == null
+                        ? "profile.user"
+                        : user.getRole().name().equals("ADMIN")
+                            ? "profile.administrator"
+                            : "profile.student"
+                )
+            );
 
             if (user.getCreatedAt() != null) {
+                Locale displayLocale = Locale.forLanguageTag(
+                        LanguageManager.getCurrentLanguage()
+                );
+
                 dateValueLabel.setText(
                         user.getCreatedAt().format(
-                                DateTimeFormatter.ofPattern("MMMM yyyy")
+                                DateTimeFormatter.ofPattern(
+                                        "MMMM yyyy",
+                                        displayLocale
+                                )
                         )
                 );
             } else {
-                dateValueLabel.setText("Unknown");
+                dateValueLabel.setText(
+                    LanguageManager.get("profile.unknown")
+                );
             }
 
             // Keep the session information updated
@@ -743,12 +790,12 @@ public class ProfileScreen {
     private String getRoleDisplayName(User user) {
 
         if (user.getRole() == null) {
-            return "User";
+            return LanguageManager.get("profile.user");
         }
 
         return user.getRole().name().equals("ADMIN")
-                ? "Administrator"
-                : "Student";
+            ? LanguageManager.get("profile.administrator")
+            : LanguageManager.get("profile.student");
     }
 
     private String getInitials(String fullName) {
@@ -767,5 +814,110 @@ public class ProfileScreen {
                 parts[0].substring(0, 1) +
                 parts[parts.length - 1].substring(0, 1)
         ).toUpperCase();
+    }
+
+    private void applyProfileTranslations(Parent parent) {
+
+        for (javafx.scene.Node node : parent.getChildrenUnmodifiable()) {
+
+            if (node instanceof Label label) {
+                label.setText(translateProfileText(label.getText()));
+            }
+
+            if (node instanceof Button button) {
+                button.setText(translateProfileText(button.getText()));
+            }
+
+            if (node instanceof Parent child) {
+                applyProfileTranslations(child);
+            }
+        }
+    }
+
+    private String translateProfileText(String text) {
+
+        if (text == null) {
+            return null;
+        }
+
+        String comingSoonSuffix = " screen will be implemented soon.";
+
+        if (text.endsWith(comingSoonSuffix)) {
+            String page = text.substring(
+                    0,
+                    text.length() - comingSoonSuffix.length()
+            );
+
+            String translatedPage = switch (page) {
+                case "Dashboard" -> LanguageManager.get("sidebar.dashboard");
+                case "Lost Items" -> LanguageManager.get("sidebar.lostItems");
+                case "Found Items" -> LanguageManager.get("sidebar.foundItems");
+                case "Report Item" -> LanguageManager.get("sidebar.report");
+                case "Claims" -> LanguageManager.get("sidebar.claims");
+                case "Notifications" -> LanguageManager.get("sidebar.notifications");
+                case "Profile" -> LanguageManager.get("sidebar.profile");
+                case "Settings" -> LanguageManager.get("sidebar.settings");
+                case "Claims Review" -> LanguageManager.get("sidebar.claimsReview");
+                case "Saved Searches" -> LanguageManager.get("sidebar.savedSearches");
+                case "Potential Matches" -> LanguageManager.get("sidebar.matches");
+                case "Favorites" -> LanguageManager.get("sidebar.favorites");
+                default -> page;
+            };
+
+            return translatedPage + " " +
+                    LanguageManager.get("profile.screenComingSoon");
+        }
+
+        return switch (text) {
+            case "My Profile" -> LanguageManager.get("profile.title");
+            case "Manage your personal information and account settings." ->
+                LanguageManager.get("profile.subtitle");
+            case "Loading..." -> LanguageManager.get("profile.loading");
+            case "Loading account..." -> LanguageManager.get("profile.loadingAccount");
+            case "Personal Information" -> LanguageManager.get("profile.personalInfo");
+            case "Full Name" -> LanguageManager.get("profile.fullName");
+            case "Username" -> LanguageManager.get("profile.username");
+            case "Email Address" -> LanguageManager.get("profile.email");
+            case "Account Information" -> LanguageManager.get("profile.accountInfo");
+            case "Account Role" -> LanguageManager.get("profile.accountRole");
+            case "Member Since" -> LanguageManager.get("profile.memberSince");
+            case "Edit Profile" -> LanguageManager.get("profile.edit");
+            case "Save Changes" -> LanguageManager.get("profile.save");
+            case "Cancel" -> LanguageManager.get("profile.cancel");
+            case "Change Password" -> LanguageManager.get("profile.changePassword");
+            case "Update your password to keep your account secure." ->
+                LanguageManager.get("profile.passwordDescription");
+            case "Update Password" -> LanguageManager.get("profile.updatePassword");
+            case "Current Password" -> LanguageManager.get("profile.currentPassword");
+            case "New Password" -> LanguageManager.get("profile.newPassword");
+            case "Confirm New Password" -> LanguageManager.get("profile.confirmPassword");
+            case "User" -> LanguageManager.get("profile.user");
+            case "Administrator" -> LanguageManager.get("profile.administrator");
+            case "Student" -> LanguageManager.get("profile.student");
+            case "Session Error" -> LanguageManager.get("profile.sessionError");
+            case "Please log in again." -> LanguageManager.get("profile.loginAgain");
+            case "Profile Updated" -> LanguageManager.get("profile.updated");
+            case "Your profile information has been updated successfully." ->
+                LanguageManager.get("profile.updatedMessage");
+            case "Update Failed" -> LanguageManager.get("profile.updateFailed");
+            case "Could not update your profile." ->
+                LanguageManager.get("profile.updateError");
+            case "Password Updated" -> LanguageManager.get("profile.passwordUpdated");
+            case "Your password has been changed successfully." ->
+                LanguageManager.get("profile.passwordUpdatedMessage");
+            case "Could not update your password." ->
+                LanguageManager.get("profile.passwordUpdateError");
+            case "Password Update Failed" ->
+                LanguageManager.get("profile.passwordUpdateFailed");
+            case "Could not change your password." ->
+                LanguageManager.get("profile.passwordChangeError");
+            case "Profile Error" -> LanguageManager.get("profile.profileError");
+            case "Could not load your profile." ->
+                LanguageManager.get("profile.profileLoadError");
+            case "User account not found." ->
+                LanguageManager.get("profile.accountNotFound");
+            case "Navigation" -> LanguageManager.get("profile.navigation");
+            default -> text;
+        };
     }
 }

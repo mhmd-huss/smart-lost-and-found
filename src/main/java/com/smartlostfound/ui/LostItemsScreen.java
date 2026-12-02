@@ -44,6 +44,7 @@ import com.smartlostfound.model.SavedSearch;
 import com.smartlostfound.model.User;
 import com.smartlostfound.app.AppSession;
 import com.smartlostfound.service.SavedSearchService;
+import com.smartlostfound.util.LanguageManager;
 
 public class LostItemsScreen {
 
@@ -84,45 +85,46 @@ public class LostItemsScreen {
 
         root = new BorderPane();
         root.setStyle("-fx-background-color: #F5F3EC;");
+        root.setNodeOrientation(
+                LanguageManager.isArabic()
+                        ? javafx.geometry.NodeOrientation.RIGHT_TO_LEFT
+                        : javafx.geometry.NodeOrientation.LEFT_TO_RIGHT
+        );
 
-        // Sidebar
         Sidebar sidebar = new Sidebar(
-            "Lost Items",
-            page -> handleNavigation(page)
+                "Lost Items",
+                page -> handleNavigation(page)
         );
 
         root.setLeft(sidebar);
 
-        // Main content
         VBox content = new VBox(25);
         content.setPadding(new Insets(35, 40, 35, 40));
 
-        // Header
-        Label title = new Label("Lost Items");
+        Label title = new Label(LanguageManager.get("lost.title"));
         title.setStyle(
-            "-fx-font-size: 28px;" +
-            "-fx-font-weight: bold;" +
-            "-fx-text-fill: #183D32;"
+                "-fx-font-size: 28px;" +
+                "-fx-font-weight: bold;" +
+                "-fx-text-fill: #183D32;"
         );
 
-        Label subtitle = new Label(
-            "Browse and search for items reported as lost."
-        );
-
+        Label subtitle = new Label(LanguageManager.get("lost.subtitle"));
         subtitle.setStyle(
-            "-fx-font-size: 13px;" +
-            "-fx-text-fill: #78877F;"
+                "-fx-font-size: 13px;" +
+                "-fx-text-fill: #78877F;"
         );
 
-        Button reportButton = new Button("+  Report Lost Item");
+        Button reportButton = new Button(
+                LanguageManager.get("lost.reportButton")
+        );
         reportButton.setPrefHeight(42);
         reportButton.setStyle(
-            "-fx-background-color: #183D32;" +
-            "-fx-text-fill: white;" +
-            "-fx-font-size: 12px;" +
-            "-fx-font-weight: bold;" +
-            "-fx-background-radius: 7;" +
-            "-fx-cursor: hand;"
+                "-fx-background-color: #183D32;" +
+                "-fx-text-fill: white;" +
+                "-fx-font-size: 12px;" +
+                "-fx-font-weight: bold;" +
+                "-fx-background-radius: 7;" +
+                "-fx-cursor: hand;"
         );
 
         reportButton.setOnAction(e -> {
@@ -131,53 +133,57 @@ public class LostItemsScreen {
         });
 
         HBox header = new HBox(
-            15,
-            new VBox(7, title, subtitle),
-            reportButton
+                15,
+                new VBox(7, title, subtitle),
+                reportButton
         );
 
         header.setAlignment(Pos.CENTER_LEFT);
         HBox.setHgrow(header.getChildren().get(0), Priority.ALWAYS);
 
-        // Search field
         searchField = new TextField();
-        searchField.setPromptText("Search by item name, description, or location...");
+        searchField.setPromptText(
+                LanguageManager.get("lost.searchPrompt")
+        );
         searchField.setPrefHeight(42);
         searchField.setStyle(
-            "-fx-background-color: white;" +
-            "-fx-background-radius: 7;" +
-            "-fx-border-color: #DCE4DD;" +
-            "-fx-border-radius: 7;" +
-            "-fx-padding: 0 12px;" +
-            "-fx-font-size: 12px;"
+                "-fx-background-color: white;" +
+                "-fx-background-radius: 7;" +
+                "-fx-border-color: #DCE4DD;" +
+                "-fx-border-radius: 7;" +
+                "-fx-padding: 0 12px;" +
+                "-fx-font-size: 12px;"
         );
 
-        // Category filter
         categoryFilter = new ComboBox<>();
         categoryFilter.getItems().addAll(
-            "All Categories",
-            "Electronics",
-            "Personal Belongings",
-            "Documents & Accessories"
+                LanguageManager.get("lost.allCategories"),
+                LanguageManager.get("lost.electronics"),
+                LanguageManager.get("lost.personalBelongings"),
+                LanguageManager.get("lost.documentsAccessories")
         );
-        categoryFilter.setValue("All Categories");
+        categoryFilter.setValue(
+                LanguageManager.get("lost.allCategories")
+        );
         categoryFilter.setPrefHeight(42);
 
-        // Status filter
         statusFilter = new ComboBox<>();
         statusFilter.getItems().addAll(
-                "All Statuses",
-                "Open",
-                "Matched",
-                "Claim Pending",
-                "Returned",
-                "Closed"
+                LanguageManager.get("lost.allStatuses"),
+                LanguageManager.get("lost.open"),
+                LanguageManager.get("lost.matched"),
+                LanguageManager.get("lost.claimPending"),
+                LanguageManager.get("lost.returned"),
+                LanguageManager.get("lost.closed")
         );
-        statusFilter.setValue("All Statuses");
+        statusFilter.setValue(
+                LanguageManager.get("lost.allStatuses")
+        );
         statusFilter.setPrefHeight(42);
 
-        Button saveSearchButton = new Button("♡ Save Search");
-
+        Button saveSearchButton = new Button(
+                LanguageManager.get("lost.saveSearch")
+        );
         saveSearchButton.setPrefHeight(42);
         saveSearchButton.setStyle(
                 "-fx-background-color: #EAF1EC;" +
@@ -201,15 +207,13 @@ public class LostItemsScreen {
         filters.setAlignment(Pos.CENTER_LEFT);
         HBox.setHgrow(searchField, Priority.ALWAYS);
 
-        filters.setAlignment(Pos.CENTER_LEFT);
-        HBox.setHgrow(searchField, Priority.ALWAYS);
-
-        // Items section title
-        Label resultsTitle = new Label("Recent Lost Reports");
+        Label resultsTitle = new Label(
+                LanguageManager.get("lost.recentReports")
+        );
         resultsTitle.setStyle(
-            "-fx-font-size: 17px;" +
-            "-fx-font-weight: bold;" +
-            "-fx-text-fill: #26352E;"
+                "-fx-font-size: 17px;" +
+                "-fx-font-weight: bold;" +
+                "-fx-text-fill: #26352E;"
         );
 
         itemsContainer = new FlowPane();
@@ -217,27 +221,12 @@ public class LostItemsScreen {
         itemsContainer.setVgap(18);
         itemsContainer.setPrefWrapLength(850);
 
-        loadLostItems();
-
-        // Update results whenever a filter changes
-        searchField.textProperty().addListener(
-            (observable, oldValue, newValue) -> filterItems()
-        );
-
-        categoryFilter.valueProperty().addListener(
-            (observable, oldValue, newValue) -> filterItems()
-        );
-
-        statusFilter.valueProperty().addListener(
-            (observable, oldValue, newValue) -> filterItems()
-        );
-
         VBox mainContent = new VBox(
-            20,
-            header,
-            filters,
-            resultsTitle,
-            itemsContainer
+                20,
+                header,
+                filters,
+                resultsTitle,
+                itemsContainer
         );
 
         content.getChildren().add(mainContent);
@@ -245,24 +234,40 @@ public class LostItemsScreen {
         ScrollPane scrollPane = new ScrollPane(content);
         scrollPane.setFitToWidth(true);
         scrollPane.setStyle(
-            "-fx-background: #F5F3EC;" +
-            "-fx-background-color: transparent;"
+                "-fx-background: #F5F3EC;" +
+                "-fx-background-color: transparent;"
         );
 
         root.setCenter(scrollPane);
 
-        // Keyboard navigation
-        KeyboardNavigation.enable(
-            root,
-            List.copyOf(sidebar.getNavigationButtons())
+        searchField.textProperty().addListener(
+                (observable, oldValue, newValue) -> filterItems()
         );
+
+        categoryFilter.valueProperty().addListener(
+                (observable, oldValue, newValue) -> filterItems()
+        );
+
+        statusFilter.valueProperty().addListener(
+                (observable, oldValue, newValue) -> filterItems()
+        );
+
+        KeyboardNavigation.enable(
+                root,
+                List.copyOf(sidebar.getNavigationButtons())
+        );
+
+        loadLostItems();
     }
 
     private void loadLostItems() {
 
         itemsContainer.getChildren().clear();
 
-        Label loadingLabel = new Label("Loading lost reports...");
+        Label loadingLabel = new Label(
+                LanguageManager.get("lost.loading")
+        );
+
         loadingLabel.setStyle(
                 "-fx-text-fill: #78877F;" +
                 "-fx-font-size: 13px;" +
@@ -275,7 +280,6 @@ public class LostItemsScreen {
 
             @Override
             protected List<ItemReport> call() throws Exception {
-
                 return itemReportService.findByType(ReportType.LOST);
             }
         };
@@ -292,7 +296,7 @@ public class LostItemsScreen {
             itemsContainer.getChildren().clear();
 
             Label errorLabel = new Label(
-                    "Could not load lost reports from the database."
+                    LanguageManager.get("lost.loadError")
             );
 
             errorLabel.setStyle(
@@ -319,8 +323,13 @@ public class LostItemsScreen {
                 .trim()
                 .toLowerCase(Locale.ROOT);
 
-        String selectedCategory = categoryFilter.getValue();
-        String selectedStatus = statusFilter.getValue();
+        String selectedCategory = getCategoryFilterValue(
+                categoryFilter.getValue()
+        );
+
+        String selectedStatus = getStatusFilterValue(
+                statusFilter.getValue()
+        );
 
         int resultCount = 0;
 
@@ -337,7 +346,9 @@ public class LostItemsScreen {
                     ? "Uncategorized"
                     : item.getCategory().getName();
 
-            String status = formatStatus(item.getStatus());
+            String status = getStatusFilterValue(
+                    formatStatus(item.getStatus())
+            );
 
             boolean matchesSearch =
                     title.toLowerCase(Locale.ROOT).contains(searchText)
@@ -357,10 +368,7 @@ public class LostItemsScreen {
 
             if (matchesSearch && matchesCategory && matchesStatus) {
 
-                itemsContainer.getChildren().add(
-                        createItemCard(item)
-                );
-
+                itemsContainer.getChildren().add(createItemCard(item));
                 resultCount++;
             }
         }
@@ -369,8 +377,8 @@ public class LostItemsScreen {
 
             Label emptyMessage = new Label(
                     items.isEmpty()
-                            ? "No lost items have been reported yet."
-                            : "No lost items match your search."
+                            ? LanguageManager.get("lost.noReports")
+                            : LanguageManager.get("lost.noMatches")
             );
 
             emptyMessage.setStyle(
@@ -420,15 +428,19 @@ public class LostItemsScreen {
         ImageLoader.load(itemImage, item.getImagePath());
 
         String categoryName = item.getCategory() == null
-                ? "Uncategorized"
+                ? LanguageManager.get("lost.uncategorized")
                 : item.getCategory().getName();
 
         String itemStatus = formatStatus(item.getStatus());
 
+        Locale locale = Locale.forLanguageTag(
+                LanguageManager.getCurrentLanguage()
+        );
+
         String itemDate = item.getItemDate() == null
-                ? "Unknown date"
+                ? LanguageManager.get("lost.unknownDate")
                 : item.getItemDate().format(
-                        DateTimeFormatter.ofPattern("MMMM d, yyyy")
+                        DateTimeFormatter.ofPattern("MMMM d, yyyy", locale)
                 );
 
         Label category = new Label(categoryName);
@@ -460,7 +472,8 @@ public class LostItemsScreen {
         );
 
         Label location = new Label(
-                "Location: " + safeText(item.getLocation())
+                LanguageManager.get("lost.location")
+                        + safeText(item.getLocation())
         );
 
         location.setStyle(
@@ -468,7 +481,9 @@ public class LostItemsScreen {
                 "-fx-text-fill: #64776C;"
         );
 
-        Label date = new Label("Reported: " + itemDate);
+        Label date = new Label(
+                LanguageManager.get("lost.reported") + itemDate
+        );
 
         date.setStyle(
                 "-fx-font-size: 11px;" +
@@ -509,9 +524,9 @@ public class LostItemsScreen {
         card.setOnMouseClicked(event -> {
 
             ItemDetailsScreen details = new ItemDetailsScreen(
-                stage,
-                item,
-                "Lost Items"
+                    stage,
+                    item,
+                    "Lost Items"
             );
 
             stage.getScene().setRoot(details.getView());
@@ -614,17 +629,9 @@ public class LostItemsScreen {
 
     private String formatStatus(ItemStatus status) {
 
-        if (status == null) {
-            return "Unknown";
-        }
-
-        return switch (status) {
-            case OPEN -> "Open";
-            case MATCHED -> "Matched";
-            case CLAIM_PENDING -> "Claim Pending";
-            case RETURNED -> "Returned";
-            case CLOSED -> "Closed";
-        };
+        return LanguageManager.get(
+                getStatusTranslationKey(status)
+        );
     }
 
     private void loadFavoriteStatuses() {
@@ -741,8 +748,8 @@ public class LostItemsScreen {
                 }
 
                 showMessage(
-                        "Favorites",
-                        "Could not update this report's favorite status."
+                        LanguageManager.get("lost.favorites"),
+                        LanguageManager.get("lost.favoriteError")
                 );
             });
 
@@ -760,8 +767,8 @@ public class LostItemsScreen {
 
         button.setText(
                 isFavorite
-                        ? "♥ Saved"
-                        : "♡ Save"
+                        ? LanguageManager.get("lost.favoriteSaved")
+                        : LanguageManager.get("lost.favoriteSave")
         );
 
         button.setStyle(
@@ -787,14 +794,22 @@ public class LostItemsScreen {
         User currentUser = AppSession.getCurrentUser();
 
         if (currentUser == null) {
-            showMessage("Login Required", "Please log in to save searches.");
+            showMessage(
+                    LanguageManager.get("lost.loginRequired"),
+                    LanguageManager.get("lost.loginRequiredMessage")
+            );
             return;
         }
 
         String keyword = searchField.getText().trim();
 
-        String selectedCategory = categoryFilter.getValue();
-        String selectedStatus = statusFilter.getValue();
+        String selectedCategory = getCategoryFilterValue(
+                categoryFilter.getValue()
+        );
+
+        String selectedStatus = getStatusFilterValue(
+                statusFilter.getValue()
+        );
 
         Integer categoryId = null;
 
@@ -812,8 +827,8 @@ public class LostItemsScreen {
 
             if (categoryId == null) {
                 showMessage(
-                        "Category Not Found",
-                        "Could not identify the selected category."
+                        LanguageManager.get("lost.categoryNotFound"),
+                        LanguageManager.get("lost.categoryNotFoundMessage")
                 );
                 return;
             }
@@ -833,22 +848,21 @@ public class LostItemsScreen {
             };
         }
 
-        // Final copies for use inside the lambda
         final Integer finalCategoryId = categoryId;
         final ItemStatus finalStatus = status;
 
         TextInputDialog dialog = new TextInputDialog();
 
-        dialog.setTitle("Save Search");
-        dialog.setHeaderText("Save your current filters");
-        dialog.setContentText("Search name:");
+        dialog.setTitle(LanguageManager.get("lost.saveSearchTitle"));
+        dialog.setHeaderText(LanguageManager.get("lost.saveSearchHeader"));
+        dialog.setContentText(LanguageManager.get("lost.searchName"));
 
         dialog.showAndWait().ifPresent(name -> {
 
             if (name.isBlank()) {
                 showMessage(
-                        "Invalid Name",
-                        "Please enter a name for this saved search."
+                        LanguageManager.get("lost.invalidName"),
+                        LanguageManager.get("lost.invalidNameMessage")
                 );
                 return;
             }
@@ -876,13 +890,13 @@ public class LostItemsScreen {
 
                 if (task.getValue() != null) {
                     showMessage(
-                            "Search Saved",
-                            "Your search has been saved successfully."
+                            LanguageManager.get("lost.searchSaved"),
+                            LanguageManager.get("lost.searchSavedMessage")
                     );
                 } else {
                     showMessage(
-                            "Save Failed",
-                            "Could not save this search."
+                            LanguageManager.get("lost.saveFailed"),
+                            LanguageManager.get("lost.saveFailedMessage")
                     );
                 }
             });
@@ -892,9 +906,9 @@ public class LostItemsScreen {
                 Throwable error = task.getException();
 
                 showMessage(
-                        "Save Failed",
+                        LanguageManager.get("lost.saveFailed"),
                         error == null
-                                ? "An error occurred while saving the search."
+                                ? LanguageManager.get("lost.saveError")
                                 : error.getMessage()
                 );
             });
@@ -927,7 +941,7 @@ public class LostItemsScreen {
                                 == pendingSavedSearch.getCategoryId()) {
 
                     categoryFilter.setValue(
-                            item.getCategory().getName()
+                            getTranslatedCategory(item.getCategory().getName())
                     );
 
                     break;
@@ -937,24 +951,104 @@ public class LostItemsScreen {
 
         if (pendingSavedSearch.getStatus() != null) {
 
-            String statusText = switch (pendingSavedSearch.getStatus()) {
-                case OPEN -> "Open";
-                case MATCHED -> "Matched";
-                case CLAIM_PENDING -> "Claim Pending";
-                case RETURNED -> "Returned";
-                case CLOSED -> "Closed";
-            };
-
-            if (pendingSavedSearch.getReportType() == ReportType.FOUND
-                    && pendingSavedSearch.getStatus()
-                            == com.smartlostfound.model.enums.ItemStatus.OPEN) {
-
-                statusText = "Available";
-            }
-
-            statusFilter.setValue(statusText);
+            statusFilter.setValue(
+                    LanguageManager.get(
+                            getStatusTranslationKey(
+                                    pendingSavedSearch.getStatus()
+                            )
+                    )
+            );
         }
 
         pendingSavedSearch = null;
+    }
+
+    private String getCategoryFilterValue(String displayedValue) {
+
+        if (displayedValue == null) {
+            return "All Categories";
+        }
+
+        if (displayedValue.equals(LanguageManager.get("lost.allCategories"))) {
+            return "All Categories";
+        }
+
+        if (displayedValue.equals(LanguageManager.get("lost.electronics"))) {
+            return "Electronics";
+        }
+
+        if (displayedValue.equals(LanguageManager.get("lost.personalBelongings"))) {
+            return "Personal Belongings";
+        }
+
+        if (displayedValue.equals(LanguageManager.get("lost.documentsAccessories"))) {
+            return "Documents & Accessories";
+        }
+
+        return displayedValue;
+    }
+
+    private String getStatusFilterValue(String displayedValue) {
+
+        if (displayedValue == null) {
+            return "All Statuses";
+        }
+
+        if (displayedValue.equals(LanguageManager.get("lost.allStatuses"))) {
+            return "All Statuses";
+        }
+
+        if (displayedValue.equals(LanguageManager.get("lost.open"))) {
+            return "Open";
+        }
+
+        if (displayedValue.equals(LanguageManager.get("lost.matched"))) {
+            return "Matched";
+        }
+
+        if (displayedValue.equals(LanguageManager.get("lost.claimPending"))) {
+            return "Claim Pending";
+        }
+
+        if (displayedValue.equals(LanguageManager.get("lost.returned"))) {
+            return "Returned";
+        }
+
+        if (displayedValue.equals(LanguageManager.get("lost.closed"))) {
+            return "Closed";
+        }
+
+        return displayedValue;
+    }
+
+    private String getStatusTranslationKey(ItemStatus status) {
+
+        if (status == null) {
+            return "lost.unknown";
+        }
+
+        return switch (status) {
+            case OPEN -> "lost.open";
+            case MATCHED -> "lost.matched";
+            case CLAIM_PENDING -> "lost.claimPending";
+            case RETURNED -> "lost.returned";
+            case CLOSED -> "lost.closed";
+        };
+    }
+
+    private String getTranslatedCategory(String category) {
+
+        return switch (category) {
+            case "Electronics" ->
+                    LanguageManager.get("lost.electronics");
+
+            case "Personal Belongings" ->
+                    LanguageManager.get("lost.personalBelongings");
+
+            case "Documents & Accessories" ->
+                    LanguageManager.get("lost.documentsAccessories");
+
+            default -> category;
+        };
     }
 }

@@ -63,6 +63,8 @@ public class UserPreferencesDAO {
                             result.getString("dashboard_layout")
                     );
 
+                    preferences.setLanguage(result.getString("language"));
+
                     preferences.setPublicProfile(
                             result.getBoolean("public_profile")
                     );
@@ -101,10 +103,11 @@ public class UserPreferencesDAO {
                     email_notifications,
                     date_format,
                     dashboard_layout,
+                    language,
                     public_profile,
                     show_email
                 )
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON DUPLICATE KEY UPDATE
                     match_notifications = VALUES(match_notifications),
                     claim_notifications = VALUES(claim_notifications),
@@ -112,6 +115,7 @@ public class UserPreferencesDAO {
                     email_notifications = VALUES(email_notifications),
                     date_format = VALUES(date_format),
                     dashboard_layout = VALUES(dashboard_layout),
+                    language = VALUES(language),
                     public_profile = VALUES(public_profile),
                     show_email = VALUES(show_email)
                 """;
@@ -119,15 +123,16 @@ public class UserPreferencesDAO {
         try (Connection connection = DatabaseConnection.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
 
-            statement.setInt(1, preferences.getUserId());
-            statement.setBoolean(2, preferences.isMatchNotifications());
-            statement.setBoolean(3, preferences.isClaimNotifications());
-            statement.setBoolean(4, preferences.isReportNotifications());
-            statement.setBoolean(5, preferences.isEmailNotifications());
-            statement.setString(6, preferences.getDateFormat());
-            statement.setString(7, preferences.getDashboardLayout());
-            statement.setBoolean(8, preferences.isPublicProfile());
-            statement.setBoolean(9, preferences.isShowEmail());
+                statement.setInt(1, preferences.getUserId());
+                statement.setBoolean(2, preferences.isMatchNotifications());
+                statement.setBoolean(3, preferences.isClaimNotifications());
+                statement.setBoolean(4, preferences.isReportNotifications());
+                statement.setBoolean(5, preferences.isEmailNotifications());
+                statement.setString(6, preferences.getDateFormat());
+                statement.setString(7, preferences.getDashboardLayout());
+                statement.setString(8, preferences.getLanguage());
+                statement.setBoolean(9, preferences.isPublicProfile());
+                statement.setBoolean(10, preferences.isShowEmail());
 
             return statement.executeUpdate() > 0;
         }

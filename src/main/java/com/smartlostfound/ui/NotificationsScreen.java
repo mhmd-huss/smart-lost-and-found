@@ -12,9 +12,11 @@ import com.smartlostfound.model.User;
 import com.smartlostfound.model.enums.NotificationType;
 import com.smartlostfound.service.NotificationService;
 import com.smartlostfound.util.KeyboardNavigation;
+import com.smartlostfound.util.LanguageManager;
 
 import javafx.concurrent.Task;
 import javafx.geometry.Insets;
+import javafx.geometry.NodeOrientation;
 import javafx.geometry.Pos;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
@@ -60,6 +62,11 @@ public class NotificationsScreen {
 
         root = new BorderPane();
         root.setStyle("-fx-background-color: #F5F3EC;");
+        root.setNodeOrientation(
+            LanguageManager.isArabic()
+                ? NodeOrientation.RIGHT_TO_LEFT
+                : NodeOrientation.LEFT_TO_RIGHT
+        );
 
         // Sidebar
         Sidebar sidebar = new Sidebar(
@@ -74,7 +81,9 @@ public class NotificationsScreen {
         content.setPadding(new Insets(35, 40, 35, 40));
 
         // Header
-        Label title = new Label("Notifications");
+        Label title = new Label(
+            LanguageManager.get("notifications.title")
+        );
 
         title.setStyle(
             "-fx-font-size: 28px;" +
@@ -83,7 +92,7 @@ public class NotificationsScreen {
         );
 
         Label subtitle = new Label(
-            "Stay updated on your reports, matches, and claims."
+            LanguageManager.get("notifications.subtitle")
         );
 
         subtitle.setStyle(
@@ -94,7 +103,9 @@ public class NotificationsScreen {
         VBox header = new VBox(7, title, subtitle);
 
         // Summary
-        unreadCountLabel = new Label("Loading notifications...");
+        unreadCountLabel = new Label(
+            LanguageManager.get("notifications.loading")
+        );
 
         unreadCountLabel.setStyle(
             "-fx-font-size: 13px;" +
@@ -102,7 +113,9 @@ public class NotificationsScreen {
             "-fx-text-fill: #245747;"
         );
 
-        markAllButton = new Button("Mark All as Read");
+        markAllButton = new Button(
+            LanguageManager.get("notifications.markAll")
+        );
 
         markAllButton.setPrefHeight(36);
 
@@ -132,7 +145,10 @@ public class NotificationsScreen {
         // Search
         searchField = new TextField();
 
-        searchField.setPromptText("Search notifications...");
+        searchField.setPromptText(
+            LanguageManager.get("notifications.searchPrompt")
+        );
+
         searchField.setPrefHeight(42);
 
         searchField.setStyle(
@@ -148,14 +164,17 @@ public class NotificationsScreen {
         typeFilter = new ComboBox<>();
 
         typeFilter.getItems().addAll(
-            "All Notifications",
-            "Matches",
-            "Claims",
-            "Reports",
-            "System"
+            LanguageManager.get("notifications.all"),
+            LanguageManager.get("notifications.matches"),
+            LanguageManager.get("notifications.claims"),
+            LanguageManager.get("notifications.reports"),
+            LanguageManager.get("notifications.system")
         );
 
-        typeFilter.setValue("All Notifications");
+        typeFilter.setValue(
+            LanguageManager.get("notifications.all")
+        );
+
         typeFilter.setPrefHeight(42);
 
         HBox filters = new HBox(
@@ -223,8 +242,8 @@ public class NotificationsScreen {
         if (currentUser == null || !currentUser.isActive()) {
 
             showError(
-                "Session Error",
-                "Please log in again."
+                LanguageManager.get("notifications.sessionError"),
+                LanguageManager.get("notifications.loginAgain")
             );
 
             return;
@@ -233,7 +252,7 @@ public class NotificationsScreen {
         notificationsContainer.getChildren().clear();
 
         Label loadingLabel = new Label(
-            "Loading notifications..."
+            LanguageManager.get("notifications.loading")
         );
 
         loadingLabel.setStyle(
@@ -276,7 +295,7 @@ public class NotificationsScreen {
             notificationsContainer.getChildren().clear();
 
             Label errorLabel = new Label(
-                "Could not load notifications from the database."
+                LanguageManager.get("notifications.loadError")
             );
 
             errorLabel.setStyle(
@@ -310,7 +329,10 @@ public class NotificationsScreen {
             .count();
 
         unreadCountLabel.setText(
-            unread + " unread notifications"
+            java.text.MessageFormat.format(
+                LanguageManager.get("notifications.unreadCount"),
+                unread
+            )
         );
 
         markAllButton.setDisable(unread == 0);
@@ -336,18 +358,19 @@ public class NotificationsScreen {
 
         for (Notification notification : notifications) {
 
+            // Notification content is user/system data.
+            // Keep it unchanged; only translate interface labels.
             String title = safeText(notification.getTitle());
             String message = safeText(notification.getMessage());
-
-            String type = formatType(notification.getType());
 
             boolean matchesSearch =
                 title.toLowerCase(Locale.ROOT).contains(searchText)
                 || message.toLowerCase(Locale.ROOT).contains(searchText);
 
-            boolean matchesType =
-                "All Notifications".equals(selectedType)
-                || type.equals(selectedType);
+            boolean matchesType = matchesSelectedType(
+                notification.getType(),
+                selectedType
+            );
 
             if (matchesSearch && matchesType) {
 
@@ -363,8 +386,8 @@ public class NotificationsScreen {
 
             Label emptyMessage = new Label(
                 notifications.isEmpty()
-                    ? "You don't have any notifications yet."
-                    : "No notifications match your search."
+                    ? LanguageManager.get("notifications.empty")
+                    : LanguageManager.get("notifications.noMatches")
             );
 
             emptyMessage.setStyle(
@@ -377,6 +400,44 @@ public class NotificationsScreen {
         }
 
         updateUnreadCount();
+    }
+
+    private boolean matchesSelectedType(
+        NotificationType notificationType,
+        String selectedType
+    ) {
+
+        if (selectedType == null
+                || selectedType.equals(
+                    LanguageManager.get("notifications.all")
+                )) {
+
+            return true;
+        }
+
+        if (notificationType == null) {
+            return selectedType.equals(
+                LanguageManager.get("notifications.system")
+            );
+        }
+
+        return switch (notificationType) {
+            case MATCH -> selectedType.equals(
+                LanguageManager.get("notifications.matches")
+            );
+
+            case CLAIM -> selectedType.equals(
+                LanguageManager.get("notifications.claims")
+            );
+
+            case REPORT -> selectedType.equals(
+                LanguageManager.get("notifications.reports")
+            );
+
+            case SYSTEM -> selectedType.equals(
+                LanguageManager.get("notifications.system")
+            );
+        };
     }
 
     // =========================================
@@ -436,13 +497,28 @@ public class NotificationsScreen {
         );
 
         // Date
-        String dateText = notification.getCreatedAt() == null
-            ? "Unknown date"
-            : notification.getCreatedAt().format(
-                DateTimeFormatter.ofPattern(
-                    "MMMM d, yyyy 'at' hh:mm a"
-                )
+        String dateText;
+
+        if (notification.getCreatedAt() == null) {
+
+            dateText = LanguageManager.get(
+                "notifications.unknownDate"
             );
+
+        } else {
+
+            Locale locale = Locale.forLanguageTag(
+                LanguageManager.getCurrentLanguage()
+            );
+
+            String datePattern = LanguageManager.isArabic()
+                ? "d MMMM yyyy، hh:mm a"
+                : "MMMM d, yyyy 'at' hh:mm a";
+
+            dateText = notification.getCreatedAt().format(
+                DateTimeFormatter.ofPattern(datePattern, locale)
+            );
+        }
 
         Label date = new Label(dateText);
 
@@ -453,7 +529,9 @@ public class NotificationsScreen {
 
         // Read status
         Label readStatus = new Label(
-            notification.isRead() ? "Read" : "Unread"
+            notification.isRead()
+                ? LanguageManager.get("notifications.read")
+                : LanguageManager.get("notifications.unread")
         );
 
         readStatus.setStyle(
@@ -465,7 +543,9 @@ public class NotificationsScreen {
 
         // Mark as read
         Button markReadButton = new Button(
-            notification.isRead() ? "Read" : "Mark as Read"
+            notification.isRead()
+                ? LanguageManager.get("notifications.read")
+                : LanguageManager.get("notifications.markAsRead")
         );
 
         markReadButton.setDisable(notification.isRead());
@@ -483,7 +563,9 @@ public class NotificationsScreen {
         );
 
         // Delete
-        Button deleteButton = new Button("Delete");
+        Button deleteButton = new Button(
+            LanguageManager.get("notifications.delete")
+        );
 
         deleteButton.setStyle(
             "-fx-background-color: #FCEBE8;" +
@@ -530,7 +612,7 @@ public class NotificationsScreen {
         }
 
         runNotificationAction(
-            "Marking notification as read...",
+            LanguageManager.get("notifications.markingRead"),
             notification,
             (id, user) ->
                 notificationService.markAsRead(id, user)
@@ -551,7 +633,9 @@ public class NotificationsScreen {
 
         markAllButton.setDisable(true);
 
-        markAllButton.setText("Updating...");
+        markAllButton.setText(
+            LanguageManager.get("notifications.updating")
+        );
 
         Task<Integer> task = new Task<>() {
 
@@ -566,20 +650,24 @@ public class NotificationsScreen {
 
         task.setOnSucceeded(event -> {
 
-            markAllButton.setText("Mark All as Read");
+            markAllButton.setText(
+                LanguageManager.get("notifications.markAll")
+            );
 
             loadNotifications();
         });
 
         task.setOnFailed(event -> {
 
-            markAllButton.setText("Mark All as Read");
+            markAllButton.setText(
+                LanguageManager.get("notifications.markAll")
+            );
 
             task.getException().printStackTrace();
 
             showError(
-                "Update Failed",
-                "Could not mark all notifications as read."
+                LanguageManager.get("notifications.updateFailed"),
+                LanguageManager.get("notifications.markAllError")
             );
 
             updateUnreadCount();
@@ -608,10 +696,16 @@ public class NotificationsScreen {
             Alert.AlertType.CONFIRMATION
         );
 
-        confirmation.setTitle("Delete Notification");
-        confirmation.setHeaderText("Delete this notification?");
+        confirmation.setTitle(
+            LanguageManager.get("notifications.deleteTitle")
+        );
+
+        confirmation.setHeaderText(
+            LanguageManager.get("notifications.deleteHeader")
+        );
+
         confirmation.setContentText(
-            "This action cannot be undone."
+            LanguageManager.get("notifications.deleteConfirmation")
         );
 
         if (confirmation.showAndWait().isEmpty()
@@ -622,7 +716,7 @@ public class NotificationsScreen {
         }
 
         runNotificationAction(
-            "Deleting notification...",
+            LanguageManager.get("notifications.deleting"),
             notification,
             (id, user) ->
                 notificationService.deleteNotification(id, user)
@@ -642,10 +736,12 @@ public class NotificationsScreen {
         User currentUser = AppSession.getCurrentUser();
 
         if (currentUser == null) {
+
             showError(
-                "Session Error",
-                "Please log in again."
+                LanguageManager.get("notifications.sessionError"),
+                LanguageManager.get("notifications.loginAgain")
             );
+
             return;
         }
 
@@ -670,11 +766,14 @@ public class NotificationsScreen {
             notificationsContainer.setDisable(false);
 
             if (Boolean.TRUE.equals(task.getValue())) {
+
                 loadNotifications();
+
             } else {
+
                 showError(
-                    "Operation Failed",
-                    "The notification could not be updated."
+                    LanguageManager.get("notifications.operationFailed"),
+                    LanguageManager.get("notifications.couldNotUpdate")
                 );
 
                 loadNotifications();
@@ -688,8 +787,8 @@ public class NotificationsScreen {
             task.getException().printStackTrace();
 
             showError(
-                "Operation Failed",
-                "Could not update the notification."
+                LanguageManager.get("notifications.operationFailed"),
+                LanguageManager.get("notifications.updateError")
             );
 
             loadNotifications();
@@ -720,14 +819,21 @@ public class NotificationsScreen {
     private String formatType(NotificationType type) {
 
         if (type == null) {
-            return "System";
+            return LanguageManager.get("notifications.system");
         }
 
         return switch (type) {
-            case MATCH -> "Matches";
-            case CLAIM -> "Claims";
-            case REPORT -> "Reports";
-            case SYSTEM -> "System";
+            case MATCH ->
+                LanguageManager.get("notifications.matches");
+
+            case CLAIM ->
+                LanguageManager.get("notifications.claims");
+
+            case REPORT ->
+                LanguageManager.get("notifications.reports");
+
+            case SYSTEM ->
+                LanguageManager.get("notifications.system");
         };
     }
 
@@ -807,27 +913,30 @@ public class NotificationsScreen {
 
             case "Saved Searches":
                 SavedSearchesScreen savedSearches =
-                        new SavedSearchesScreen(stage);
+                    new SavedSearchesScreen(stage);
 
                 stage.getScene().setRoot(savedSearches.getView());
                 break;
 
             case "Potential Matches":
                 PotentialMatchesScreen matchesScreen =
-                        new PotentialMatchesScreen(stage);
+                    new PotentialMatchesScreen(stage);
 
                 stage.getScene().setRoot(matchesScreen.getView());
                 break;
 
             case "Favorites":
-                FavoritesScreen favorites = new FavoritesScreen(stage);
+                FavoritesScreen favorites =
+                    new FavoritesScreen(stage);
+
                 stage.getScene().setRoot(favorites.getView());
                 break;
 
             default:
                 showMessage(
-                    "Navigation",
-                    page + " screen will be implemented soon."
+                    LanguageManager.get("notifications.navigation"),
+                    page + " " +
+                        LanguageManager.get("notifications.comingSoon")
                 );
         }
     }
@@ -839,7 +948,7 @@ public class NotificationsScreen {
     private String safeText(String value) {
 
         return value == null || value.isBlank()
-            ? "Not specified"
+            ? LanguageManager.get("notifications.notSpecified")
             : value;
     }
 

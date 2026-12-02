@@ -14,11 +14,16 @@ import java.util.List;
 import com.smartlostfound.util.KeyboardNavigation;
 
 import com.smartlostfound.app.AppSession;
+import com.smartlostfound.app.MainApp;
 import com.smartlostfound.model.User;
 import com.smartlostfound.service.AuthenticationService;
 
 import java.sql.SQLException;
 import java.util.Optional;
+import com.smartlostfound.service.UserPreferencesService;
+import com.smartlostfound.model.UserPreferences;
+import com.smartlostfound.util.LanguageManager;
+import javafx.geometry.NodeOrientation;
 
 public class LoginScreen {
 
@@ -38,16 +43,24 @@ public class LoginScreen {
         createUI();
     }
 
+    
     private void createUI() {
 
         stage.setMaximized(true);
+
+        boolean arabic = LanguageManager.isArabic();
+
+        NodeOrientation orientation = arabic
+                ? NodeOrientation.RIGHT_TO_LEFT
+                : NodeOrientation.LEFT_TO_RIGHT;
 
         // Root
         root = new StackPane();
         root.setStyle("-fx-background-color: #F5F3EC;");
 
-        // Main container
+        // Main container - keep its left/right panel arrangement
         HBox mainContainer = new HBox();
+        mainContainer.setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
         mainContainer.setMaxSize(1000, 570);
         mainContainer.setStyle(
             "-fx-background-color: white;" +
@@ -57,15 +70,18 @@ public class LoginScreen {
 
         // Left branding section
         VBox brandingSection = new VBox(22);
+        brandingSection.setNodeOrientation(orientation);
         brandingSection.setPrefWidth(430);
         brandingSection.setPadding(new Insets(45));
-        brandingSection.setAlignment(Pos.CENTER_LEFT);
+        brandingSection.setAlignment(
+            arabic ? Pos.CENTER_RIGHT : Pos.CENTER_LEFT
+        );
         brandingSection.setStyle(
             "-fx-background-color: #183D32;" +
             "-fx-background-radius: 18 0 0 18;"
         );
 
-        Label logo = new Label("SMART LOST & FOUND");
+        Label logo = new Label(LanguageManager.get("login.logo"));
         logo.setTextFill(Color.web("#D6AA57"));
         logo.setFont(Font.font("Segoe UI", 16));
         logo.setStyle("-fx-font-weight: bold; -fx-letter-spacing: 2;");
@@ -73,14 +89,14 @@ public class LoginScreen {
         Region spacer1 = new Region();
         VBox.setVgrow(spacer1, Priority.ALWAYS);
 
-        Label heading1 = new Label("Lost something?");
+        Label heading1 = new Label(LanguageManager.get("login.heading1"));
         heading1.setStyle(
             "-fx-text-fill: white;" +
             "-fx-font-size: 35px;" +
             "-fx-font-weight: bold;"
         );
 
-        Label heading2 = new Label("Find it again.");
+        Label heading2 = new Label(LanguageManager.get("login.heading2"));
         heading2.setStyle(
             "-fx-text-fill: white;" +
             "-fx-font-size: 35px;" +
@@ -88,7 +104,7 @@ public class LoginScreen {
         );
 
         Label description = new Label(
-            "A smarter way to reconnect people with their belongings."
+            LanguageManager.get("login.description")
         );
         description.setWrapText(true);
         description.setStyle(
@@ -100,7 +116,7 @@ public class LoginScreen {
         Region spacer2 = new Region();
         VBox.setVgrow(spacer2, Priority.ALWAYS);
 
-        Label footer = new Label("Every item has a way home.");
+        Label footer = new Label(LanguageManager.get("login.footer"));
         footer.setStyle(
             "-fx-text-fill: #D6AA57;" +
             "-fx-font-size: 13px;" +
@@ -119,6 +135,7 @@ public class LoginScreen {
 
         // Right login section
         VBox loginSection = new VBox(18);
+        loginSection.setNodeOrientation(orientation);
         loginSection.setPrefWidth(570);
         loginSection.setPadding(new Insets(55, 65, 55, 65));
         loginSection.setAlignment(Pos.CENTER);
@@ -129,8 +146,14 @@ public class LoginScreen {
 
         // Welcome text
         VBox welcomeSection = new VBox(8);
+        welcomeSection.setNodeOrientation(orientation);
+        welcomeSection.setAlignment(
+            arabic ? Pos.CENTER_RIGHT : Pos.CENTER_LEFT
+        );
 
-        Label welcomeLabel = new Label("Welcome back");
+        Label welcomeLabel = new Label(
+            LanguageManager.get("login.welcome")
+        );
         welcomeLabel.setStyle(
             "-fx-text-fill: #183D32;" +
             "-fx-font-size: 30px;" +
@@ -138,7 +161,7 @@ public class LoginScreen {
         );
 
         Label subtitle = new Label(
-            "Sign in to your account to continue."
+            LanguageManager.get("login.subtitle")
         );
         subtitle.setStyle(
             "-fx-text-fill: #78877F;" +
@@ -152,8 +175,11 @@ public class LoginScreen {
 
         // Username
         VBox usernameBox = new VBox(8);
+        usernameBox.setNodeOrientation(orientation);
 
-        Label usernameLabel = new Label("Username");
+        Label usernameLabel = new Label(
+            LanguageManager.get("login.username")
+        );
         usernameLabel.setStyle(
             "-fx-text-fill: #29483C;" +
             "-fx-font-size: 13px;" +
@@ -161,7 +187,9 @@ public class LoginScreen {
         );
 
         usernameField = new TextField();
-        usernameField.setPromptText("Enter your username");
+        usernameField.setPromptText(
+            LanguageManager.get("login.username.prompt")
+        );
         usernameField.setPrefHeight(46);
         usernameField.setMaxWidth(Double.MAX_VALUE);
         styleInput(usernameField);
@@ -173,8 +201,11 @@ public class LoginScreen {
 
         // Password
         VBox passwordBox = new VBox(8);
+        passwordBox.setNodeOrientation(orientation);
 
-        Label passwordLabel = new Label("Password");
+        Label passwordLabel = new Label(
+            LanguageManager.get("login.password")
+        );
         passwordLabel.setStyle(
             "-fx-text-fill: #29483C;" +
             "-fx-font-size: 13px;" +
@@ -182,12 +213,16 @@ public class LoginScreen {
         );
 
         passwordField = new PasswordField();
-        passwordField.setPromptText("Enter your password");
+        passwordField.setPromptText(
+            LanguageManager.get("login.password.prompt")
+        );
         passwordField.setPrefHeight(46);
         styleInput(passwordField);
 
         visiblePasswordField = new TextField();
-        visiblePasswordField.setPromptText("Enter your password");
+        visiblePasswordField.setPromptText(
+            LanguageManager.get("login.password.prompt")
+        );
         visiblePasswordField.setPrefHeight(46);
         styleInput(visiblePasswordField);
 
@@ -199,13 +234,9 @@ public class LoginScreen {
             visiblePasswordField.textProperty()
         );
 
-        showPasswordCheckBox = new CheckBox("Show password");
-        // showPasswordCheckBox.setStyle(
-        //     "-fx-text-fill: #64776C;" +
-        //     "-fx-font-size: 12px;" +
-        //     "-fx-font-family: 'Segoe UI';" +
-        //     "-fx-cursor: hand;"
-        // );
+        showPasswordCheckBox = new CheckBox(
+            LanguageManager.get("login.showPassword")
+        );
 
         // Show / hide password
         showPasswordCheckBox.setOnAction(e -> {
@@ -227,7 +258,9 @@ public class LoginScreen {
         );
 
         // Login button
-        Button loginButton = new Button("Sign In");
+        Button loginButton = new Button(
+            LanguageManager.get("login.signIn")
+        );
         loginButton.setDefaultButton(true);
         loginButton.setMaxWidth(Double.MAX_VALUE);
         loginButton.setPrefHeight(48);
@@ -267,17 +300,20 @@ public class LoginScreen {
 
         // Registration link
         HBox registerSection = new HBox(5);
+        registerSection.setNodeOrientation(orientation);
         registerSection.setAlignment(Pos.CENTER);
 
         Label registerText = new Label(
-            "Don't have an account?"
+            LanguageManager.get("login.noAccount")
         );
         registerText.setStyle(
             "-fx-text-fill: #78877F;" +
             "-fx-font-size: 13px;"
         );
 
-        Hyperlink registerLink = new Hyperlink("Register");
+        Hyperlink registerLink = new Hyperlink(
+            LanguageManager.get("login.register")
+        );
         registerLink.setStyle(
             "-fx-text-fill: #245747;" +
             "-fx-font-size: 13px;" +
@@ -312,6 +348,7 @@ public class LoginScreen {
 
         root.getChildren().add(mainContainer);
 
+        // Preserve keyboard navigation
         KeyboardNavigation.enable(root, List.of(
             usernameField,
             passwordField,
@@ -321,6 +358,7 @@ public class LoginScreen {
             registerLink
         ));
     }
+
 
     private void styleInput(TextField field) {
 
@@ -336,6 +374,7 @@ public class LoginScreen {
         );
     }
 
+    
     private void handleLogin() {
 
         String usernameOrEmail = usernameField.getText().trim();
@@ -351,37 +390,49 @@ public class LoginScreen {
             if (result.isEmpty()) {
                 showAlert(
                         Alert.AlertType.ERROR,
-                        "Login Failed",
-                        "Incorrect username/email or password."
+                        LanguageManager.get("login.failed"),
+                        LanguageManager.get("login.incorrectCredentials")
                 );
                 return;
             }
 
             User user = result.get();
-
             AppSession.setCurrentUser(user);
+
+            UserPreferencesService preferencesService =
+                    new UserPreferencesService();
+
+            UserPreferences preferences =
+                    preferencesService.getPreferences(user.getId());
+
+            LanguageManager.setLanguage(preferences.getLanguage());
+
+            // Keep the local startup language synchronized with this user's preference.
+            MainApp.saveLastUsedLanguage(LanguageManager.getCurrentLanguage());
 
             DashboardScreen dashboard = new DashboardScreen(stage);
             stage.getScene().setRoot(dashboard.getView());
 
-        }catch (IllegalArgumentException e) {
+        } catch (IllegalArgumentException e) {
 
             showAlert(
                     Alert.AlertType.ERROR,
-                    "Login Failed",
+                    LanguageManager.get("login.failed"),
                     e.getMessage()
             );
-        }catch (SQLException e) {
+
+        } catch (SQLException e) {
 
             showAlert(
                     Alert.AlertType.ERROR,
-                    "Database Error",
-                    "Could not connect to the database. Please try again."
+                    LanguageManager.get("login.databaseError"),
+                    LanguageManager.get("login.databaseError.message")
             );
 
             e.printStackTrace();
         }
     }
+
 
     private void showAlert(
             Alert.AlertType type,

@@ -1,9 +1,12 @@
 
 package com.smartlostfound.ui;
 
+import java.text.MessageFormat;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import com.smartlostfound.app.AppSession;
 import com.smartlostfound.model.*;
@@ -11,11 +14,13 @@ import com.smartlostfound.service.ItemReportService;
 import com.smartlostfound.service.MatchingService;
 import com.smartlostfound.task.MatchingTask;
 import com.smartlostfound.util.KeyboardNavigation;
+import com.smartlostfound.util.LanguageManager;
 
 import javafx.animation.FadeTransition;
 import javafx.animation.TranslateTransition;
 import javafx.concurrent.Task;
 import javafx.geometry.Insets;
+import javafx.geometry.NodeOrientation;
 import javafx.geometry.Pos;
 import javafx.scene.Parent;
 import javafx.scene.control.*;
@@ -63,6 +68,11 @@ public class PotentialMatchesScreen {
 
         root = new BorderPane();
         root.setStyle("-fx-background-color: #F5F3EC;");
+        root.setNodeOrientation(
+                LanguageManager.isArabic()
+                        ? NodeOrientation.RIGHT_TO_LEFT
+                        : NodeOrientation.LEFT_TO_RIGHT
+        );
 
         Sidebar sidebar = new Sidebar(
                 "Potential Matches",
@@ -79,7 +89,7 @@ public class PotentialMatchesScreen {
         );
 
         // Header
-        Label title = new Label("Potential Matches");
+        Label title = new Label(LanguageManager.get("potentialMatches.title"));
 
         title.setStyle(
                 "-fx-font-size: 28px;" +
@@ -88,7 +98,7 @@ public class PotentialMatchesScreen {
         );
 
         Label subtitle = new Label(
-                "Discover items that could match your lost or found reports."
+                LanguageManager.get("potentialMatches.subtitle")
         );
 
         subtitle.setStyle(
@@ -110,7 +120,7 @@ public class PotentialMatchesScreen {
                 "-fx-border-radius: 12;"
         );
 
-        Label selectionTitle = new Label("Choose Your Report");
+        Label selectionTitle = new Label(LanguageManager.get("potentialMatches.chooseReport"));
 
         selectionTitle.setStyle(
                 "-fx-font-size: 16px;" +
@@ -119,7 +129,7 @@ public class PotentialMatchesScreen {
         );
 
         Label selectionDescription = new Label(
-                "Select one of your reports to find similar items."
+                LanguageManager.get("potentialMatches.selectReportDescription")
         );
 
         selectionDescription.setStyle(
@@ -129,7 +139,7 @@ public class PotentialMatchesScreen {
 
         reportSelector = new ComboBox<>();
 
-        reportSelector.setPromptText("Select a lost or found report");
+        reportSelector.setPromptText(LanguageManager.get("potentialMatches.selectReportPrompt"));
         reportSelector.setMaxWidth(Double.MAX_VALUE);
         reportSelector.setPrefHeight(42);
 
@@ -143,14 +153,14 @@ public class PotentialMatchesScreen {
                 }
 
                 String type = report instanceof LostReport
-                        ? "LOST"
-                        : "FOUND";
+                        ? LanguageManager.get("potentialMatches.lostMarker")
+                        : LanguageManager.get("potentialMatches.foundMarker");
 
                 return "[" + type + "] "
                         + report.getTitle()
                         + " — "
                         + (report.getLocation() == null
-                                ? "Unknown location"
+                                ? LanguageManager.get("potentialMatches.unknownLocation")
                                 : report.getLocation());
             }
 
@@ -160,7 +170,7 @@ public class PotentialMatchesScreen {
             }
         });
 
-        findButton = new Button("✧  Find Matches");
+        findButton = new Button(LanguageManager.get("potentialMatches.findMatches"));
 
         findButton.setPrefHeight(42);
         findButton.setPrefWidth(155);
@@ -209,7 +219,7 @@ public class PotentialMatchesScreen {
 
         HBox.setHgrow(reportSelector, Priority.ALWAYS);
 
-        statusLabel = new Label("Loading your reports...");
+        statusLabel = new Label(LanguageManager.get("potentialMatches.loadingReports"));
 
         statusLabel.setStyle(
                 "-fx-font-size: 11px;" +
@@ -235,7 +245,7 @@ public class PotentialMatchesScreen {
         // Results section
         HBox resultsHeader = new HBox();
 
-        Label resultsTitle = new Label("Best Match Comparison");
+        Label resultsTitle = new Label(LanguageManager.get("potentialMatches.bestMatchComparison"));
 
         resultsTitle.setStyle(
                 "-fx-font-size: 19px;" +
@@ -289,7 +299,7 @@ public class PotentialMatchesScreen {
         User currentUser = AppSession.getCurrentUser();
 
         if (currentUser == null) {
-            statusLabel.setText("Please log in again.");
+            statusLabel.setText(LanguageManager.get("potentialMatches.loginAgain"));
             return;
         }
 
@@ -314,12 +324,12 @@ public class PotentialMatchesScreen {
             if (reports.isEmpty()) {
 
                 statusLabel.setText(
-                        "You haven't submitted any reports yet."
+                        LanguageManager.get("potentialMatches.noReportsSubmitted")
                 );
 
                 showEmptyState(
-                        "No Reports Available",
-                        "Submit a lost or found report before searching for matches."
+                        LanguageManager.get("potentialMatches.noReportsAvailable"),
+                        LanguageManager.get("potentialMatches.submitBeforeMatching")
                 );
 
                 return;
@@ -328,7 +338,10 @@ public class PotentialMatchesScreen {
             reportSelector.getSelectionModel().selectFirst();
 
             statusLabel.setText(
-                    reports.size() + " of your reports are available."
+                    MessageFormat.format(
+                            LanguageManager.get("potentialMatches.reportsAvailable"),
+                            reports.size()
+                    )
             );
 
             findButton.setDisable(false);
@@ -336,11 +349,11 @@ public class PotentialMatchesScreen {
 
         task.setOnFailed(event -> {
 
-            statusLabel.setText("Could not load your reports.");
+            statusLabel.setText(LanguageManager.get("potentialMatches.couldNotLoadReports"));
 
             showEmptyState(
-                    "Unable to Load Reports",
-                    "Please check your connection and try again."
+                    LanguageManager.get("potentialMatches.unableLoadReports"),
+                    LanguageManager.get("potentialMatches.checkConnection")
             );
 
             task.getException().printStackTrace();
@@ -377,12 +390,12 @@ public class PotentialMatchesScreen {
         progressIndicator.setVisible(true);
         progressIndicator.setManaged(true);
 
-        statusLabel.setText("Finding potential matches...");
+        statusLabel.setText(LanguageManager.get("potentialMatches.findingMatches"));
 
         matchesContainer.getChildren().clear();
 
         Label loadingLabel = new Label(
-                "Comparing reports and calculating similarity scores..."
+                LanguageManager.get("potentialMatches.comparingReports")
         );
 
         loadingLabel.setStyle(
@@ -414,19 +427,21 @@ public class PotentialMatchesScreen {
 
             if (results == null || results.isEmpty()) {
 
-                statusLabel.setText("Matching completed.");
+                statusLabel.setText(LanguageManager.get("potentialMatches.matchingCompleted"));
 
                 showEmptyState(
-                        "No Potential Matches Found",
-                        "We couldn't find similar reports yet. "
-                        + "You can try again later when more items are reported."
+                        LanguageManager.get("potentialMatches.noMatchesFound"),
+                        LanguageManager.get("potentialMatches.noSimilarReports")
                 );
 
                 return;
             }
 
             statusLabel.setText(
-                    results.size() + " potential matches found."
+                    MessageFormat.format(
+                            LanguageManager.get("potentialMatches.matchesFound"),
+                            results.size()
+                    )
             );
 
             displayMatches(selectedReport, results);
@@ -443,11 +458,11 @@ public class PotentialMatchesScreen {
                     reportSelector.getValue() == null
             );
 
-            statusLabel.setText("Matching failed.");
+            statusLabel.setText(LanguageManager.get("potentialMatches.matchingFailed"));
 
             showEmptyState(
-                    "Something Went Wrong",
-                    "We couldn't calculate matches. Please try again."
+                    LanguageManager.get("potentialMatches.somethingWentWrong"),
+                    LanguageManager.get("potentialMatches.calculateMatchesError")
             );
 
             task.getException().printStackTrace();
@@ -473,8 +488,8 @@ public class PotentialMatchesScreen {
 
         if (results == null || results.isEmpty()) {
             showEmptyState(
-                    "No Potential Matches Found",
-                    "We couldn't find similar reports yet."
+                    LanguageManager.get("potentialMatches.noMatchesFound"),
+                    LanguageManager.get("potentialMatches.noSimilarReports")
             );
             return;
         }
@@ -502,15 +517,18 @@ public class PotentialMatchesScreen {
 
         if (candidate == null) {
             showEmptyState(
-                    "Report Unavailable",
-                    "This matching report is no longer available."
+                    LanguageManager.get("potentialMatches.reportUnavailable"),
+                    LanguageManager.get("potentialMatches.matchingReportUnavailable")
             );
             return;
         }
 
         statusLabel.setText(
-                "Showing match " + (currentMatchIndex + 1)
-                        + " of " + currentMatches.size()
+                MessageFormat.format(
+                        LanguageManager.get("potentialMatches.showingMatch"),
+                        currentMatchIndex + 1,
+                        currentMatches.size()
+                )
         );
 
         matchesContainer.getChildren().clear();
@@ -540,8 +558,12 @@ public class PotentialMatchesScreen {
 
     private HBox createPagination() {
 
-        Button previousButton = new Button("← Previous");
-        Button nextButton = new Button("Next →");
+        Button previousButton = new Button(
+                LanguageManager.get("potentialMatches.previous")
+        );
+        Button nextButton = new Button(
+                LanguageManager.get("potentialMatches.next")
+        );
 
         stylePaginationButton(previousButton);
         stylePaginationButton(nextButton);
@@ -586,6 +608,9 @@ public class PotentialMatchesScreen {
                 nextButton
         );
 
+        // Keep the navigation order consistent in both languages:
+        // Previous on the left, Next on the right.
+        pagination.setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
         pagination.setAlignment(Pos.CENTER);
         pagination.setPadding(new Insets(8, 0, 15, 0));
 
@@ -641,6 +666,11 @@ public class PotentialMatchesScreen {
             MatchResult result) {
 
         VBox comparison = new VBox(22);
+        comparison.setNodeOrientation(
+                LanguageManager.isArabic()
+                        ? NodeOrientation.RIGHT_TO_LEFT
+                        : NodeOrientation.LEFT_TO_RIGHT
+        );
 
         comparison.setPadding(new Insets(22));
 
@@ -652,7 +682,7 @@ public class PotentialMatchesScreen {
         );
 
         // Top heading
-        Label heading = new Label("Your Report vs. Best Match");
+        Label heading = new Label(LanguageManager.get("potentialMatches.reportVsBestMatch"));
 
         heading.setStyle(
                 "-fx-font-size: 18px;" +
@@ -661,7 +691,7 @@ public class PotentialMatchesScreen {
         );
 
         Label subtitle = new Label(
-                "The most similar report found by our matching engine."
+                LanguageManager.get("potentialMatches.mostSimilarReport")
         );
 
         subtitle.setStyle(
@@ -674,13 +704,13 @@ public class PotentialMatchesScreen {
         // Two report cards
         VBox yourCard = createReportSummaryCard(
                 selectedReport,
-                "YOUR REPORT",
+                LanguageManager.get("potentialMatches.yourReport"),
                 "#EAF1EC"
         );
 
         VBox matchCard = createReportSummaryCard(
                 candidate,
-                "TOP POTENTIAL MATCH",
+                LanguageManager.get("potentialMatches.topPotentialMatch"),
                 "#F5F0E5"
         );
 
@@ -707,7 +737,7 @@ public class PotentialMatchesScreen {
                 "-fx-text-fill: #245747;"
         );
 
-        Label scoreTitle = new Label("SIMILARITY SCORE");
+        Label scoreTitle = new Label(LanguageManager.get("potentialMatches.similarityScore"));
 
         scoreTitle.setStyle(
                 "-fx-font-size: 10px;" +
@@ -727,7 +757,7 @@ public class PotentialMatchesScreen {
         );
 
         // Explanation
-        Label explanationTitle = new Label("Why this match?");
+        Label explanationTitle = new Label(LanguageManager.get("potentialMatches.whyMatch"));
 
         explanationTitle.setStyle(
                 "-fx-font-size: 14px;" +
@@ -736,9 +766,7 @@ public class PotentialMatchesScreen {
         );
 
         Label explanation = new Label(
-                result.getExplanation() == null
-                        ? "No explanation available."
-                        : result.getExplanation()
+                translateMatchExplanation(result.getExplanation())
         );
 
         explanation.setWrapText(true);
@@ -761,7 +789,7 @@ public class PotentialMatchesScreen {
         );
 
         // View full report
-        Button viewButton = new Button("View Full Report  →");
+        Button viewButton = new Button(LanguageManager.get("potentialMatches.viewFullReport"));
 
         viewButton.setPrefHeight(42);
         viewButton.setPrefWidth(175);
@@ -820,8 +848,8 @@ public class PotentialMatchesScreen {
         actionRow.setAlignment(Pos.CENTER_RIGHT);
 
         Label disclaimer = new Label(
-                "A similarity score is only an indication. "
-                + "It does not prove ownership."
+                LanguageManager.get("potentialMatches.similarityDisclaimer1")
+                + LanguageManager.get("potentialMatches.similarityDisclaimer2")
         );
 
         disclaimer.setWrapText(true);
@@ -852,6 +880,11 @@ public class PotentialMatchesScreen {
             String badgeBackground) {
 
         VBox card = new VBox(12);
+        card.setNodeOrientation(
+                LanguageManager.isArabic()
+                        ? NodeOrientation.RIGHT_TO_LEFT
+                        : NodeOrientation.LEFT_TO_RIGHT
+        );
 
         card.setPadding(new Insets(18));
 
@@ -885,8 +918,8 @@ public class PotentialMatchesScreen {
 
         Label type = new Label(
                 report instanceof LostReport
-                        ? "Lost Item"
-                        : "Found Item"
+                        ? LanguageManager.get("potentialMatches.lostItem")
+                        : LanguageManager.get("potentialMatches.foundItem")
         );
 
         type.setStyle(
@@ -897,33 +930,33 @@ public class PotentialMatchesScreen {
         Separator separator = new Separator();
 
         Label category = createInfoLabel(
-                "Category",
+                LanguageManager.get("potentialMatches.category"),
                 report.getCategory() == null
-                        ? "Not specified"
-                        : report.getCategory().getName()
+                        ? LanguageManager.get("potentialMatches.notSpecified")
+                        : translateCategoryName(report.getCategory().getName())
         );
 
         Label color = createInfoLabel(
-                "Color",
+                LanguageManager.get("potentialMatches.color"),
                 report.getColor()
         );
 
         Label brand = createInfoLabel(
-                "Brand",
+                LanguageManager.get("potentialMatches.brand"),
                 report.getBrand()
         );
 
         Label location = createInfoLabel(
-                "Location",
+                LanguageManager.get("potentialMatches.location"),
                 report.getLocation()
         );
 
         Label date = createInfoLabel(
                 report instanceof LostReport
-                        ? "Date Lost"
-                        : "Date Found",
+                        ? LanguageManager.get("potentialMatches.dateLost")
+                        : LanguageManager.get("potentialMatches.dateFound"),
                 report.getItemDate() == null
-                        ? "Not specified"
+                        ? LanguageManager.get("potentialMatches.notSpecified")
                         : report.getItemDate().toString()
         );
 
@@ -967,6 +1000,11 @@ public class PotentialMatchesScreen {
             ItemReport candidate) {
 
         VBox card = new VBox(15);
+        card.setNodeOrientation(
+                LanguageManager.isArabic()
+                        ? NodeOrientation.RIGHT_TO_LEFT
+                        : NodeOrientation.LEFT_TO_RIGHT
+        );
 
         card.setPadding(new Insets(22));
 
@@ -981,7 +1019,7 @@ public class PotentialMatchesScreen {
         // Match heading
         Label itemTitle = new Label(
                 candidate.getTitle() == null
-                        ? "Untitled Report"
+                        ? LanguageManager.get("potentialMatches.untitledReport")
                         : candidate.getTitle()
         );
 
@@ -992,8 +1030,8 @@ public class PotentialMatchesScreen {
         );
 
         String reportType = candidate instanceof FoundReport
-                ? "FOUND ITEM"
-                : "LOST ITEM";
+                ? LanguageManager.get("potentialMatches.foundItemUpper")
+                : LanguageManager.get("potentialMatches.lostItemUpper");
 
         Label typeLabel = new Label(reportType);
 
@@ -1009,7 +1047,8 @@ public class PotentialMatchesScreen {
         double score = result.getTotalScore();
 
         Label scoreLabel = new Label(
-                String.format(Locale.ROOT, "%.0f%% Match", score)
+                String.format(Locale.ROOT, "%.0f%% ", score)
+                        + LanguageManager.get("potentialMatches.matchSuffix")
         );
 
         String scoreColor = score >= 75
@@ -1045,30 +1084,30 @@ public class PotentialMatchesScreen {
 
         // Report information
         Label category = createInfoLabel(
-                "Category",
+                LanguageManager.get("potentialMatches.category"),
                 candidate.getCategory() == null
-                        ? "Not specified"
-                        : candidate.getCategory().getName()
+                        ? LanguageManager.get("potentialMatches.notSpecified")
+                        : translateCategoryName(candidate.getCategory().getName())
         );
 
         Label location = createInfoLabel(
-                "Location",
+                LanguageManager.get("potentialMatches.location"),
                 candidate.getLocation()
         );
 
         Label date = createInfoLabel(
                 candidate instanceof FoundReport
-                        ? "Date Found"
-                        : "Date Lost",
+                        ? LanguageManager.get("potentialMatches.dateFound")
+                        : LanguageManager.get("potentialMatches.dateLost"),
                 candidate.getItemDate() == null
-                        ? "Not specified"
+                        ? LanguageManager.get("potentialMatches.notSpecified")
                         : candidate.getItemDate().toString()
         );
 
         HBox information = new HBox(30, category, location, date);
 
         // Explanation
-        Label explanationTitle = new Label("Why this match?");
+        Label explanationTitle = new Label(LanguageManager.get("potentialMatches.whyMatch"));
 
         explanationTitle.setStyle(
                 "-fx-font-size: 12px;" +
@@ -1077,9 +1116,7 @@ public class PotentialMatchesScreen {
         );
 
         Label explanation = new Label(
-                result.getExplanation() == null
-                        ? "No explanation available."
-                        : result.getExplanation()
+                translateMatchExplanation(result.getExplanation())
         );
 
         explanation.setWrapText(true);
@@ -1102,7 +1139,7 @@ public class PotentialMatchesScreen {
         );
 
         // View report button
-        Button viewButton = new Button("View Report  →");
+        Button viewButton = new Button(LanguageManager.get("potentialMatches.viewReport"));
 
         viewButton.setPrefHeight(37);
 
@@ -1159,7 +1196,7 @@ public class PotentialMatchesScreen {
 
         VBox section = new VBox(9);
 
-        Label title = new Label("Score Breakdown");
+        Label title = new Label(LanguageManager.get("potentialMatches.scoreBreakdown"));
 
         title.setStyle(
                 "-fx-font-size: 12px;" +
@@ -1172,7 +1209,7 @@ public class PotentialMatchesScreen {
         if (breakdown == null || breakdown.isEmpty()) {
 
             Label unavailable = new Label(
-                    "Score details are unavailable."
+                    LanguageManager.get("potentialMatches.scoreUnavailable")
             );
 
             unavailable.setStyle(
@@ -1193,7 +1230,7 @@ public class PotentialMatchesScreen {
             Double value = entry.getValue();
 
             String contribution = value == null
-                    ? "N/A"
+                    ? LanguageManager.get("potentialMatches.notApplicable")
                     : String.format(
                             Locale.ROOT,
                             "%.1f pts",
@@ -1263,9 +1300,8 @@ public class PotentialMatchesScreen {
     private void showInitialState() {
 
         showEmptyState(
-                "Ready to Find Matches?",
-                "Select one of your reports above and let the matching "
-                + "engine search for similar items."
+                LanguageManager.get("potentialMatches.readyTitle"),
+                LanguageManager.get("potentialMatches.readyDescription")
         );
     }
 
@@ -1323,21 +1359,128 @@ public class PotentialMatchesScreen {
     private String safeText(String value) {
 
         return value == null || value.isBlank()
-                ? "Not specified"
+                ? LanguageManager.get("potentialMatches.notSpecified")
                 : value;
     }
 
     private String formatFactor(String value) {
 
         if (value == null || value.isBlank()) {
-            return "Other";
+            return LanguageManager.get("potentialMatches.other");
         }
 
-        String formatted = value.replace("_", " ")
-                .replace("-", " ");
+        return switch (value.trim()) {
+            case "Title" ->
+                    LanguageManager.get("potentialMatches.factorTitle");
+            case "Category" ->
+                    LanguageManager.get("potentialMatches.factorCategory");
+            case "Color" ->
+                    LanguageManager.get("potentialMatches.factorColor");
+            case "Brand" ->
+                    LanguageManager.get("potentialMatches.factorBrand");
+            case "Color and Brand" ->
+                    LanguageManager.get("potentialMatches.factorColorBrand");
+            case "Location" ->
+                    LanguageManager.get("potentialMatches.factorLocation");
+            case "Description" ->
+                    LanguageManager.get("potentialMatches.factorDescription");
+            case "Date" ->
+                    LanguageManager.get("potentialMatches.factorDate");
+            default -> {
+                String formatted = value.replace("_", " ")
+                        .replace("-", " ");
+                yield formatted.substring(0, 1).toUpperCase(Locale.ROOT)
+                        + formatted.substring(1);
+            }
+        };
+    }
 
-        return formatted.substring(0, 1).toUpperCase(Locale.ROOT)
-                + formatted.substring(1);
+    private String translateCategoryName(String categoryName) {
+
+        if (categoryName == null) {
+            return LanguageManager.get("potentialMatches.notSpecified");
+        }
+
+        return switch (categoryName) {
+            case "Electronics" ->
+                    LanguageManager.get("found.electronics");
+            case "Personal Belongings" ->
+                    LanguageManager.get("found.personalBelongings");
+            case "Documents & Accessories" ->
+                    LanguageManager.get("found.documentsAccessories");
+            default -> categoryName;
+        };
+    }
+
+    private String translateMatchExplanation(String explanation) {
+
+        if (explanation == null || explanation.isBlank()) {
+            return LanguageManager.get("potentialMatches.noExplanation");
+        }
+
+        Pattern overallPattern = Pattern.compile(
+                "^Overall similarity: ([0-9]+(?:\\.[0-9]+)?)/100\\. Breakdown: (.*)$",
+                Pattern.DOTALL
+        );
+
+        Matcher overallMatcher = overallPattern.matcher(explanation.trim());
+
+        // Preserve explanations from any older or different format.
+        if (!overallMatcher.matches()) {
+            return explanation;
+        }
+
+        StringBuilder translated = new StringBuilder(
+                MessageFormat.format(
+                        LanguageManager.get("potentialMatches.explanationOverall"),
+                        overallMatcher.group(1)
+                )
+        );
+
+        String details = overallMatcher.group(2);
+
+        Pattern factorPattern = Pattern.compile(
+                "([A-Za-z ]+?) similarity ([0-9]+(?:\\.[0-9]+)?)% "
+                + "\\(contributes ([0-9]+(?:\\.[0-9]+)?) points\\);\\s*"
+        );
+
+        Matcher factorMatcher = factorPattern.matcher(details);
+        boolean foundFactor = false;
+
+        while (factorMatcher.find()) {
+
+            foundFactor = true;
+
+            translated.append("\n")
+                    .append(
+                            MessageFormat.format(
+                                    LanguageManager.get(
+                                            "potentialMatches.explanationFactor"
+                                    ),
+                                    formatFactor(factorMatcher.group(1).trim()),
+                                    factorMatcher.group(2),
+                                    factorMatcher.group(3)
+                            )
+                    );
+        }
+
+        if (!foundFactor) {
+            return explanation;
+        }
+
+        if (details.contains(
+                "Color and brand could not be compared because "
+                + "one or both reports lack those details."
+        )) {
+            translated.append("\n")
+                    .append(
+                            LanguageManager.get(
+                                    "potentialMatches.explanationColorBrandMissing"
+                            )
+                    );
+        }
+
+        return translated.toString();
     }
 
     // =========================================

@@ -124,6 +124,7 @@ com\smartlostfound\util\JsonManager$ExportData.class
 com\smartlostfound\service\UserService.class
 com\smartlostfound\service\ClaimService.class
 com\smartlostfound\app\AppSession.class
+com\smartlostfound\util\LanguageManager.class
 com\smartlostfound\dao\MessageDAO.class
 com\smartlostfound\ui\ClaimsScreen$1.class
 com\smartlostfound\model\SavedSearch.class
