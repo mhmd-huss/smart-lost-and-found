@@ -45,8 +45,8 @@ public class DashboardChart extends Region {
 
         getChildren().add(canvas);
 
-        setMinHeight(240);
-        setPrefHeight(300);
+        setMinHeight(150);
+        setPrefHeight(185);
 
         animationProgress.addListener(
                 (observable, oldValue, newValue) -> drawChart()

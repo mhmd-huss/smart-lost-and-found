@@ -8,7 +8,6 @@ import com.smartlostfound.util.KeyboardNavigation;
 
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
-import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
@@ -39,12 +38,13 @@ import java.util.Set;
 import com.smartlostfound.app.AppSession;
 import com.smartlostfound.model.User;
 import com.smartlostfound.service.FavoriteReportService;
-import javafx.scene.control.TextInputDialog;
 import com.smartlostfound.model.SavedSearch;
-import com.smartlostfound.model.User;
-import com.smartlostfound.app.AppSession;
 import com.smartlostfound.service.SavedSearchService;
 import com.smartlostfound.util.LanguageManager;
+import com.smartlostfound.util.AppDialog;
+import javafx.scene.image.Image;
+import javafx.scene.control.ProgressIndicator;
+import javafx.scene.layout.StackPane;
 
 public class LostItemsScreen {
 
@@ -56,6 +56,7 @@ public class LostItemsScreen {
     private ComboBox<String> statusFilter;
 
     private FlowPane itemsContainer;
+    private StackPane loadingOverlay;
 
     private final ItemReportService itemReportService =
             new ItemReportService();
@@ -84,6 +85,13 @@ public class LostItemsScreen {
     private void createUI() {
 
         root = new BorderPane();
+        var cssResource = getClass().getResource("/css/app.css");
+
+        if (cssResource != null) {
+            root.getStylesheets().add(cssResource.toExternalForm());
+        } else {
+            System.err.println("Could not find /css/app.css");
+        }
         root.setStyle("-fx-background-color: #F5F3EC;");
         root.setNodeOrientation(
                 LanguageManager.isArabic()
@@ -145,15 +153,11 @@ public class LostItemsScreen {
         searchField.setPromptText(
                 LanguageManager.get("lost.searchPrompt")
         );
-        searchField.setPrefHeight(42);
-        searchField.setStyle(
-                "-fx-background-color: white;" +
-                "-fx-background-radius: 7;" +
-                "-fx-border-color: #DCE4DD;" +
-                "-fx-border-radius: 7;" +
-                "-fx-padding: 0 12px;" +
-                "-fx-font-size: 12px;"
-        );
+       searchField.setPrefHeight(42);
+        searchField.setPrefWidth(350);
+        searchField.setMinWidth(220);
+
+        searchField.getStyleClass().add("search-field");
 
         categoryFilter = new ComboBox<>();
         categoryFilter.getItems().addAll(
@@ -166,6 +170,10 @@ public class LostItemsScreen {
                 LanguageManager.get("lost.allCategories")
         );
         categoryFilter.setPrefHeight(42);
+        categoryFilter.setPrefWidth(180);
+        categoryFilter.setMinWidth(150);
+
+        categoryFilter.getStyleClass().add("filter-combo");
 
         statusFilter = new ComboBox<>();
         statusFilter.getItems().addAll(
@@ -180,6 +188,10 @@ public class LostItemsScreen {
                 LanguageManager.get("lost.allStatuses")
         );
         statusFilter.setPrefHeight(42);
+        statusFilter.setPrefWidth(180);
+        statusFilter.setMinWidth(150);
+
+        statusFilter.getStyleClass().add("filter-combo");
 
         Button saveSearchButton = new Button(
                 LanguageManager.get("lost.saveSearch")
@@ -196,7 +208,8 @@ public class LostItemsScreen {
 
         saveSearchButton.setOnAction(e -> saveCurrentSearch());
 
-        HBox filters = new HBox(
+        FlowPane filters = new FlowPane(
+                12,
                 12,
                 searchField,
                 categoryFilter,
@@ -205,7 +218,7 @@ public class LostItemsScreen {
         );
 
         filters.setAlignment(Pos.CENTER_LEFT);
-        HBox.setHgrow(searchField, Priority.ALWAYS);
+        filters.getStyleClass().add("filter-bar");
 
         Label resultsTitle = new Label(
                 LanguageManager.get("lost.recentReports")
@@ -232,13 +245,26 @@ public class LostItemsScreen {
         content.getChildren().add(mainContent);
 
         ScrollPane scrollPane = new ScrollPane(content);
+
+        // Use the same scrollbar styling as the Dashboard.
+        scrollPane.getStyleClass().add("app-scroll-pane");
+
         scrollPane.setFitToWidth(true);
+        scrollPane.setHbarPolicy(
+                ScrollPane.ScrollBarPolicy.NEVER
+        );
+
         scrollPane.setStyle(
                 "-fx-background: #F5F3EC;" +
                 "-fx-background-color: transparent;"
         );
 
-        root.setCenter(scrollPane);
+        StackPane contentContainer = new StackPane(scrollPane);
+
+        loadingOverlay = createLoadingOverlay();
+        contentContainer.getChildren().add(loadingOverlay);
+
+        root.setCenter(contentContainer);
 
         searchField.textProperty().addListener(
                 (observable, oldValue, newValue) -> filterItems()
@@ -258,6 +284,40 @@ public class LostItemsScreen {
         );
 
         loadLostItems();
+    }
+
+    private StackPane createLoadingOverlay() {
+        ProgressIndicator spinner = new ProgressIndicator();
+        spinner.setPrefSize(48, 48);
+        spinner.setMaxSize(48, 48);
+        spinner.setStyle("-fx-progress-color: #245747;");
+
+        VBox loadingCard = new VBox(spinner);
+        loadingCard.setAlignment(Pos.CENTER);
+        loadingCard.setPadding(new Insets(28));
+        loadingCard.setStyle(
+            "-fx-background-color: white;" +
+            "-fx-background-radius: 14;" +
+            "-fx-border-color: #DCE4DD;" +
+            "-fx-border-radius: 14;" +
+            "-fx-effect: dropshadow(gaussian, rgba(24,61,50,0.15), 20, 0.1, 0, 5);"
+        );
+
+        StackPane overlay = new StackPane(loadingCard);
+        overlay.setAlignment(Pos.CENTER);
+        overlay.setStyle(
+            "-fx-background-color: rgba(245,243,236,0.75);"
+        );
+        overlay.setPickOnBounds(true);
+
+        return overlay;
+    }
+
+    private void finishLoading() {
+        if (loadingOverlay != null) {
+            loadingOverlay.setVisible(false);
+            loadingOverlay.setManaged(false);
+        }
     }
 
     private void loadLostItems() {
@@ -308,6 +368,7 @@ public class LostItemsScreen {
             itemsContainer.getChildren().add(errorLabel);
 
             task.getException().printStackTrace();
+            finishLoading();
         });
 
         Thread thread = new Thread(task, "lost-items-loader");
@@ -396,7 +457,8 @@ public class LostItemsScreen {
 
         VBox card = new VBox(12);
 
-        card.setPrefWidth(350);
+        card.setPrefWidth(420);
+        card.setMinWidth(420);
         card.setMinHeight(300);
         card.setPadding(new Insets(18));
 
@@ -410,7 +472,7 @@ public class LostItemsScreen {
 
         ImageView itemImage = new ImageView();
 
-        itemImage.setFitWidth(310);
+        itemImage.setFitWidth(380);
         itemImage.setFitHeight(150);
         itemImage.setPreserveRatio(true);
         itemImage.setSmooth(true);
@@ -425,7 +487,31 @@ public class LostItemsScreen {
                 "-fx-background-radius: 8;"
         );
 
-        ImageLoader.load(itemImage, item.getImagePath());
+        String imagePath = item.getImagePath();
+
+        if (imagePath == null || imagePath.isBlank()) {
+
+            var logoResource = getClass().getResource(
+                    "/images/placeholder-logo.png"
+            );
+
+            if (logoResource != null) {
+
+                itemImage.setImage(
+                        new Image(logoResource.toExternalForm())
+                );
+
+            } else {
+
+                System.err.println(
+                        "Could not find /images/placeholder-logo.png"
+                );
+            }
+
+        } else {
+
+            ImageLoader.load(itemImage, imagePath);
+        }
 
         String categoryName = item.getCategory() == null
                 ? LanguageManager.get("lost.uncategorized")
@@ -611,12 +697,7 @@ public class LostItemsScreen {
     }
 
     private void showMessage(String title, String message) {
-
-        Alert alert = new Alert(Alert.AlertType.INFORMATION);
-        alert.setTitle(title);
-        alert.setHeaderText(null);
-        alert.setContentText(message);
-        alert.showAndWait();
+        AppDialog.showInfo(title, message);
     }
 
     public BorderPane getView() {
@@ -641,6 +722,7 @@ public class LostItemsScreen {
         if (currentUser == null) {
             favoriteReportIds.clear();
             filterItems();
+            finishLoading();
             return;
         }
 
@@ -664,12 +746,14 @@ public class LostItemsScreen {
         task.setOnSucceeded(event -> {
             favoriteReportIds = task.getValue();
             filterItems();
+            finishLoading();
         });
 
         task.setOnFailed(event -> {
             task.getException().printStackTrace();
             favoriteReportIds.clear();
             filterItems();
+            finishLoading();
         });
 
         Thread thread = new Thread(task, "lost-favorites-loader");
@@ -851,13 +935,11 @@ public class LostItemsScreen {
         final Integer finalCategoryId = categoryId;
         final ItemStatus finalStatus = status;
 
-        TextInputDialog dialog = new TextInputDialog();
-
-        dialog.setTitle(LanguageManager.get("lost.saveSearchTitle"));
-        dialog.setHeaderText(LanguageManager.get("lost.saveSearchHeader"));
-        dialog.setContentText(LanguageManager.get("lost.searchName"));
-
-        dialog.showAndWait().ifPresent(name -> {
+        AppDialog.showInput(
+                LanguageManager.get("lost.saveSearchTitle"),
+                LanguageManager.get("lost.saveSearchHeader"),
+                LanguageManager.get("lost.searchName")
+        ).ifPresent(name -> {
 
             if (name.isBlank()) {
                 showMessage(
@@ -889,12 +971,12 @@ public class LostItemsScreen {
             task.setOnSucceeded(event -> {
 
                 if (task.getValue() != null) {
-                    showMessage(
+                    AppDialog.showSuccess(
                             LanguageManager.get("lost.searchSaved"),
                             LanguageManager.get("lost.searchSavedMessage")
                     );
                 } else {
-                    showMessage(
+                    AppDialog.showError(
                             LanguageManager.get("lost.saveFailed"),
                             LanguageManager.get("lost.saveFailedMessage")
                     );
@@ -905,7 +987,7 @@ public class LostItemsScreen {
 
                 Throwable error = task.getException();
 
-                showMessage(
+                AppDialog.showError(
                         LanguageManager.get("lost.saveFailed"),
                         error == null
                                 ? LanguageManager.get("lost.saveError")

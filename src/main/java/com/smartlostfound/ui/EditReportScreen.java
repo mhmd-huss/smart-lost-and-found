@@ -36,6 +36,8 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 import javafx.stage.Stage;
+import com.smartlostfound.util.LanguageManager;
+import javafx.geometry.NodeOrientation;
 
 public class EditReportScreen {
 
@@ -82,6 +84,11 @@ public class EditReportScreen {
 
         root = new BorderPane();
         root.setStyle("-fx-background-color: #F5F3EC;");
+                NodeOrientation orientation = LanguageManager.isArabic()
+                ? NodeOrientation.RIGHT_TO_LEFT
+                : NodeOrientation.LEFT_TO_RIGHT;
+
+        root.setNodeOrientation(orientation);
 
         Sidebar sidebar = new Sidebar(
                 report instanceof FoundReport
@@ -93,6 +100,7 @@ public class EditReportScreen {
         root.setLeft(sidebar);
 
         VBox content = new VBox(22);
+        content.setNodeOrientation(orientation);
         content.setPadding(new Insets(35, 40, 35, 40));
 
         Label title = new Label("Edit Report");
@@ -142,7 +150,8 @@ public class EditReportScreen {
                 "-fx-font-size: 12px;"
         );
 
-        VBox typeSection = new VBox(10, typeTitle, typeValue);
+        HBox typeSection = new HBox(15, typeTitle, typeValue);
+        typeSection.setAlignment(Pos.CENTER_LEFT);
 
         // Form fields
         titleField = new TextField(report.getTitle());
@@ -153,6 +162,7 @@ public class EditReportScreen {
         categoryBox.setPromptText("Select a category");
         categoryBox.setMaxWidth(Double.MAX_VALUE);
         categoryBox.setPrefHeight(42);
+        categoryBox.getStyleClass().add("form-combo");
 
         colorField = new TextField(report.getColor());
         colorField.setPromptText("Example: Black");
@@ -166,6 +176,7 @@ public class EditReportScreen {
         datePicker.setPromptText("Select date");
         datePicker.setMaxWidth(Double.MAX_VALUE);
         datePicker.setPrefHeight(42);
+        datePicker.getStyleClass().add("form-date-picker");
 
         locationField = new TextField(report.getLocation());
         locationField.setPromptText("Example: University Library");
@@ -317,7 +328,10 @@ public class EditReportScreen {
         content.getChildren().addAll(header, formCard);
 
         ScrollPane scrollPane = new ScrollPane(content);
+        scrollPane.getStyleClass().add("app-scroll-pane");
         scrollPane.setFitToWidth(true);
+        scrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        scrollPane.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
 
         scrollPane.setStyle(
                 "-fx-background: #F5F3EC;" +

@@ -19,7 +19,6 @@ import javafx.concurrent.Task;
 import javafx.geometry.Insets;
 import javafx.geometry.NodeOrientation;
 import javafx.geometry.Pos;
-import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
@@ -31,6 +30,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
+import com.smartlostfound.util.AppDialog;
 
 public class ClaimsScreen {
 
@@ -58,6 +58,9 @@ public class ClaimsScreen {
     private void createUI() {
 
         root = new BorderPane();
+        root.getStylesheets().add(
+            getClass().getResource("/css/app.css").toExternalForm()
+        );
         root.setStyle("-fx-background-color: #F5F3EC;");
 
         root.setNodeOrientation(
@@ -132,20 +135,16 @@ public class ClaimsScreen {
 
         // Search
         searchField = new TextField();
+
         searchField.setPromptText(
             LanguageManager.get("claims.searchPrompt")
         );
 
-        searchField.setPrefHeight(42);
+        searchField.getStyleClass().add("search-field");
 
-        searchField.setStyle(
-            "-fx-background-color: white;" +
-            "-fx-background-radius: 7;" +
-            "-fx-border-color: #DCE4DD;" +
-            "-fx-border-radius: 7;" +
-            "-fx-padding: 0 12px;" +
-            "-fx-font-size: 12px;"
-        );
+        searchField.setPrefHeight(42);
+        searchField.setPrefWidth(350);
+        searchField.setMinWidth(220);
 
         // Status filter
         statusFilter = new ComboBox<>();
@@ -163,13 +162,20 @@ public class ClaimsScreen {
             LanguageManager.get("claims.allStatuses")
         );
 
-        statusFilter.setPrefHeight(42);
+        statusFilter.getStyleClass().add("filter-combo");
 
-        HBox filters = new HBox(
+        statusFilter.setPrefHeight(42);
+        statusFilter.setPrefWidth(210);
+        statusFilter.setMinWidth(180);
+
+        FlowPane filters = new FlowPane(
+            12,
             12,
             searchField,
             statusFilter
         );
+
+        filters.getStyleClass().add("filter-bar");
 
         filters.setNodeOrientation(
             LanguageManager.isArabic()
@@ -181,7 +187,6 @@ public class ClaimsScreen {
                 ? Pos.CENTER_RIGHT
                 : Pos.CENTER_LEFT
         );
-        HBox.setHgrow(searchField, Priority.ALWAYS);
 
         // Claims section
         Label claimsTitle = new Label(
@@ -211,7 +216,18 @@ public class ClaimsScreen {
         content.getChildren().add(mainContent);
 
         ScrollPane scrollPane = new ScrollPane(content);
+
+        scrollPane.getStyleClass().add("app-scroll-pane");
+
         scrollPane.setFitToWidth(true);
+
+        scrollPane.setHbarPolicy(
+            ScrollPane.ScrollBarPolicy.NEVER
+        );
+
+        scrollPane.setVbarPolicy(
+            ScrollPane.ScrollBarPolicy.AS_NEEDED
+        );
 
         scrollPane.setStyle(
             "-fx-background: #F5F3EC;" +
@@ -494,12 +510,15 @@ public class ClaimsScreen {
     // CREATE CLAIM CARD
     // =========================================
 
+    
     private VBox createClaimCard(Claim claim) {
 
         VBox card = new VBox(13);
-        card.setPrefWidth(350);
+        card.setPrefWidth(420);
+        card.setMinWidth(420);
         card.setMinHeight(190);
         card.setPadding(new Insets(18));
+        card.setMaxWidth(420);
 
         card.setStyle(
             "-fx-background-color: white;" +
@@ -560,10 +579,43 @@ public class ClaimsScreen {
             event -> showClaimDetails(claim)
         );
 
-        HBox bottom = new HBox(10, status, detailsButton);
+        HBox bottom = new HBox(10);
         bottom.setAlignment(Pos.CENTER_RIGHT);
 
         HBox.setHgrow(status, Priority.ALWAYS);
+
+        bottom.getChildren().add(status);
+
+        // Messaging is available only for approved claims.
+        if (claim.getStatus() == ClaimStatus.APPROVED) {
+
+            Button messageButton = new Button("Message");
+
+            messageButton.setPrefHeight(34);
+
+            messageButton.setStyle(
+                "-fx-background-color: #183D32;" +
+                "-fx-text-fill: white;" +
+                "-fx-background-radius: 6;" +
+                "-fx-font-size: 11px;" +
+                "-fx-font-weight: bold;" +
+                "-fx-cursor: hand;"
+            );
+
+            messageButton.setOnAction(event -> {
+
+                MessagingScreen messagingScreen =
+                    new MessagingScreen(stage, claim.getId());
+
+                stage.getScene().setRoot(
+                    messagingScreen.getView()
+                );
+            });
+
+            bottom.getChildren().add(messageButton);
+        }
+
+        bottom.getChildren().add(detailsButton);
 
         card.getChildren().addAll(
             itemName,
@@ -574,6 +626,7 @@ public class ClaimsScreen {
 
         return card;
     }
+
 
     // =========================================
     // STATUS STYLE
@@ -832,14 +885,7 @@ public class ClaimsScreen {
     // =========================================
 
     private void showMessage(String title, String message) {
-
-        Alert alert = new Alert(Alert.AlertType.INFORMATION);
-
-        alert.setTitle(title);
-        alert.setHeaderText(null);
-        alert.setContentText(message);
-
-        alert.showAndWait();
+        AppDialog.showInfo(title, message);
     }
 
     public BorderPane getView() {

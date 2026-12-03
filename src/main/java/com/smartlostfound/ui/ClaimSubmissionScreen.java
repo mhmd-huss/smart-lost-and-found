@@ -5,7 +5,6 @@ import java.io.File;
 import java.util.List;
 
 import com.smartlostfound.app.AppSession;
-import com.smartlostfound.model.FoundReport;
 import com.smartlostfound.model.ItemReport;
 import com.smartlostfound.service.ClaimService;
 import com.smartlostfound.util.KeyboardNavigation;
@@ -13,17 +12,16 @@ import com.smartlostfound.util.KeyboardNavigation;
 import javafx.concurrent.Task;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
-import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextArea;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
-import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 import javafx.stage.Stage;
+import com.smartlostfound.util.AppDialog;
 
 public class ClaimSubmissionScreen {
 
@@ -493,16 +491,8 @@ public class ClaimSubmissionScreen {
     }
 
     private void showMessage(String title, String message) {
-
-        Alert alert = new Alert(Alert.AlertType.INFORMATION);
-
-        alert.setTitle(title);
-        alert.setHeaderText(null);
-        alert.setContentText(message);
-
-        alert.showAndWait();
+        AppDialog.showInfo(title, message);
     }
-
     public BorderPane getView() {
         return root;
     }

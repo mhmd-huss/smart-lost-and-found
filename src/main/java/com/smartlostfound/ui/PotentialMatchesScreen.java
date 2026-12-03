@@ -67,6 +67,9 @@ public class PotentialMatchesScreen {
     private void createUI() {
 
         root = new BorderPane();
+        root.getStylesheets().add(
+        getClass().getResource("/css/app.css").toExternalForm()
+        );
         root.setStyle("-fx-background-color: #F5F3EC;");
         root.setNodeOrientation(
                 LanguageManager.isArabic()
@@ -139,9 +142,15 @@ public class PotentialMatchesScreen {
 
         reportSelector = new ComboBox<>();
 
-        reportSelector.setPromptText(LanguageManager.get("potentialMatches.selectReportPrompt"));
+        reportSelector.getStyleClass().add("filter-combo");
+
+        reportSelector.setPromptText(
+        LanguageManager.get("potentialMatches.selectReportPrompt")
+        );
+
         reportSelector.setMaxWidth(Double.MAX_VALUE);
         reportSelector.setPrefHeight(42);
+        reportSelector.setMinHeight(42);
 
         reportSelector.setConverter(new StringConverter<>() {
 
@@ -268,17 +277,21 @@ public class PotentialMatchesScreen {
 
         ScrollPane pageScroll = new ScrollPane(content);
 
+        pageScroll.getStyleClass().add("app-scroll-pane");
+
         pageScroll.setFitToWidth(true);
+
         pageScroll.setHbarPolicy(
-                ScrollPane.ScrollBarPolicy.NEVER
+        ScrollPane.ScrollBarPolicy.NEVER
         );
+
         pageScroll.setVbarPolicy(
-                ScrollPane.ScrollBarPolicy.AS_NEEDED
+        ScrollPane.ScrollBarPolicy.AS_NEEDED
         );
 
         pageScroll.setStyle(
-                "-fx-background: #F5F3EC;" +
-                "-fx-background-color: transparent;"
+        "-fx-background: #F5F3EC;" +
+        "-fx-background-color: transparent;"
         );
 
         root.setCenter(pageScroll);

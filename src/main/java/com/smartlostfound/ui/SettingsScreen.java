@@ -7,7 +7,6 @@ import com.smartlostfound.util.KeyboardNavigation;
 
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
-import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
@@ -20,7 +19,6 @@ import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 
 import com.smartlostfound.app.AppSession;
-import com.smartlostfound.app.MainApp;
 import com.smartlostfound.app.MainApp;
 import com.smartlostfound.model.UserPreferences;
 import com.smartlostfound.service.UserPreferencesService;
@@ -43,6 +41,7 @@ import javafx.stage.FileChooser;
 import com.smartlostfound.util.JsonValidator;
 import javafx.geometry.NodeOrientation;
 import com.smartlostfound.util.LanguageManager;
+import com.smartlostfound.util.AppDialog;
 
 public class SettingsScreen {
 
@@ -85,6 +84,9 @@ public class SettingsScreen {
     private void createUI() {
 
         root = new BorderPane();
+        root.getStylesheets().add(
+            getClass().getResource("/css/app.css").toExternalForm()
+        );
         root.setStyle("-fx-background-color: #F5F3EC;");
 
         root.setNodeOrientation(
@@ -171,8 +173,11 @@ public class SettingsScreen {
         );
 
         dateFormatBox.setValue("DD/MM/YYYY");
-        dateFormatBox.setPrefWidth(200);
-        dateFormatBox.setPrefHeight(40);
+        dateFormatBox.setPrefWidth(210);
+        dateFormatBox.setPrefHeight(42);
+        dateFormatBox.setMinWidth(180);
+        dateFormatBox.getStyleClass().add("filter-combo");
+
 
         dashboardLayoutBox = new ComboBox<>();
         dashboardLayoutBox.getItems().addAll(
@@ -183,6 +188,7 @@ public class SettingsScreen {
         dashboardLayoutBox.setValue("Standard");
         dashboardLayoutBox.setPrefWidth(200);
         dashboardLayoutBox.setPrefHeight(40);
+        dashboardLayoutBox.getStyleClass().add("filter-combo");
 
         languageBox = new ComboBox<>();
         languageBox.getItems().setAll(
@@ -197,6 +203,7 @@ public class SettingsScreen {
         );
         languageBox.setPrefWidth(200);
         languageBox.setPrefHeight(40);
+        languageBox.getStyleClass().add("filter-combo");
 
         displayCard.getChildren().addAll(
             createPreferenceRow(
@@ -351,7 +358,12 @@ public class SettingsScreen {
         );
 
         ScrollPane scrollPane = new ScrollPane(content);
+
         scrollPane.setFitToWidth(true);
+        scrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        scrollPane.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
+        scrollPane.getStyleClass().add("app-scroll-pane");
+
         scrollPane.setStyle(
             "-fx-background: #F5F3EC;" +
             "-fx-background-color: transparent;"
@@ -648,12 +660,7 @@ public class SettingsScreen {
     }
 
     private void showMessage(String title, String message) {
-
-        Alert alert = new Alert(Alert.AlertType.INFORMATION);
-        alert.setTitle(title);
-        alert.setHeaderText(null);
-        alert.setContentText(message);
-        alert.showAndWait();
+        AppDialog.showInfo(title, message);
     }
 
     public BorderPane getView() {
@@ -1090,13 +1097,6 @@ public class SettingsScreen {
     }
 
     private void showError(String title, String message) {
-
-        Alert alert = new Alert(Alert.AlertType.ERROR);
-
-        alert.setTitle(title);
-        alert.setHeaderText(null);
-        alert.setContentText(message);
-
-        alert.showAndWait();
+        AppDialog.showError(title, message);
     }
 }

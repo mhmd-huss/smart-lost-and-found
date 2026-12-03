@@ -20,7 +20,6 @@ import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.geometry.NodeOrientation;
-import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
@@ -34,6 +33,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
+import com.smartlostfound.util.AppDialog;
 
 public class AdminClaimsScreen {
 
@@ -92,6 +92,9 @@ public class AdminClaimsScreen {
     private void createUI() {
 
         root = new BorderPane();
+        root.getStylesheets().add(
+            getClass().getResource("/css/app.css").toExternalForm()
+        );
         root.setStyle("-fx-background-color: #F5F3EC;");
         root.setNodeOrientation(
             LanguageManager.isArabic()
@@ -144,16 +147,10 @@ public class AdminClaimsScreen {
         searchField.setPromptText(
             LanguageManager.get("adminClaims.searchPrompt")
         );
-        searchField.setPrefHeight(40);
-
-        searchField.setStyle(
-            "-fx-background-color: white;" +
-            "-fx-background-radius: 7;" +
-            "-fx-border-color: #DCE4DD;" +
-            "-fx-border-radius: 7;" +
-            "-fx-padding: 0 12px;" +
-            "-fx-font-size: 12px;"
-        );
+        searchField.setPrefWidth(350);
+        searchField.setMinWidth(220);
+        searchField.setPrefHeight(42);
+        searchField.getStyleClass().add("search-field");
 
         // Status filter
         statusFilter = new ComboBox<>();
@@ -168,11 +165,13 @@ public class AdminClaimsScreen {
         );
 
         statusFilter.setValue(LanguageManager.get("adminClaims.allStatuses"));
-        statusFilter.setPrefHeight(40);
+        statusFilter.setPrefWidth(210);
+        statusFilter.setMinWidth(180);
+        statusFilter.setPrefHeight(42);
+        statusFilter.getStyleClass().add("filter-combo");
 
         HBox filters = new HBox(12, searchField, statusFilter);
         filters.setAlignment(Pos.CENTER_LEFT);
-
         HBox.setHgrow(searchField, Priority.ALWAYS);
 
         // Main review area
@@ -188,6 +187,7 @@ public class AdminClaimsScreen {
         );
 
         ScrollPane mainScroll = new ScrollPane(content);
+        mainScroll.getStyleClass().add("app-scroll-pane");
 
         mainScroll.setFitToWidth(true);
         mainScroll.setHbarPolicy(
@@ -294,6 +294,8 @@ public class AdminClaimsScreen {
         );
 
         claimsTable = new TableView<>();
+        claimsTable.getStyleClass().add("claims-table");
+        claimsTable.setFixedCellSize(42);
 
         claimsTable.setColumnResizePolicy(
             TableView.CONSTRAINED_RESIZE_POLICY
@@ -358,7 +360,8 @@ public class AdminClaimsScreen {
             statusColumn
         );
 
-        claimsTable.setPrefHeight(500);
+        claimsTable.setPrefHeight(420);
+        claimsTable.setMinHeight(390);
         claimsTable.setMinWidth(480);
 
         VBox.setVgrow(claimsTable, Priority.ALWAYS);
@@ -422,6 +425,7 @@ public class AdminClaimsScreen {
         );
 
         evidenceArea = new TextArea();
+        evidenceArea.getStyleClass().add("claim-details-text-area");
 
         evidenceArea.setPromptText(
             LanguageManager.get("adminClaims.evidencePrompt")
@@ -430,13 +434,6 @@ public class AdminClaimsScreen {
         evidenceArea.setEditable(false);
         evidenceArea.setWrapText(true);
         evidenceArea.setPrefRowCount(4);
-
-        evidenceArea.setStyle(
-            "-fx-font-size: 11px;" +
-            "-fx-control-inner-background: #F9FAF7;" +
-            "-fx-border-color: #E5EAE5;" +
-            "-fx-border-radius: 6;"
-        );
 
         Label attachmentTitle = new Label(LanguageManager.get("adminClaims.evidenceAttachment"));
 
@@ -463,6 +460,7 @@ public class AdminClaimsScreen {
         );
 
         reasonArea = new TextArea();
+        reasonArea.getStyleClass().add("claim-details-text-area");
 
         reasonArea.setPromptText(
             LanguageManager.get("adminClaims.reasonPrompt")
@@ -470,12 +468,6 @@ public class AdminClaimsScreen {
 
         reasonArea.setWrapText(true);
         reasonArea.setPrefRowCount(3);
-
-        reasonArea.setStyle(
-            "-fx-font-size: 11px;" +
-            "-fx-border-color: #DCE4DD;" +
-            "-fx-border-radius: 6;"
-        );
 
         detailsPanel.getChildren().addAll(
             reasonTitle,
@@ -542,6 +534,22 @@ public class AdminClaimsScreen {
             operationLabel
         );
 
+        ScrollPane detailsScroll = new ScrollPane(detailsPanel);
+
+        detailsScroll.setFitToWidth(true);
+        detailsScroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        detailsScroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
+        detailsScroll.setPrefWidth(360);
+        detailsScroll.setMinWidth(320);
+        detailsScroll.setPrefHeight(420);
+        detailsScroll.setMinHeight(390);
+        detailsScroll.getStyleClass().add("details-scroll-pane");
+
+        detailsScroll.setStyle(
+            "-fx-background: transparent;" +
+            "-fx-background-color: transparent;"
+        );
+
         // Initial state
         clearDetails();
 
@@ -560,9 +568,15 @@ public class AdminClaimsScreen {
                 updateActionButtons();
             });
 
+        area.setPrefHeight(430);
+        area.setMinHeight(400);
+        area.setSpacing(18);
+
+        HBox.setHgrow(tableSection, Priority.ALWAYS);
+
         area.getChildren().addAll(
             tableSection,
-            detailsPanel
+            detailsScroll
         );
 
         return area;
@@ -982,19 +996,14 @@ public class AdminClaimsScreen {
             return;
         }
 
-        Alert confirmation = new Alert(
-            Alert.AlertType.CONFIRMATION
+        boolean confirmed = AppDialog.showConfirmation(
+            LanguageManager.get("adminClaims.confirmReturn"),
+            LanguageManager.get("adminClaims.markReturnedQuestion")
+                + "\n\n"
+                + LanguageManager.get("adminClaims.returnConfirmation")
         );
 
-        confirmation.setTitle(LanguageManager.get("adminClaims.confirmReturn"));
-        confirmation.setHeaderText(LanguageManager.get("adminClaims.markReturnedQuestion"));
-        confirmation.setContentText(
-            LanguageManager.get("adminClaims.returnConfirmation")
-        );
-
-        if (confirmation.showAndWait().isEmpty()
-                || confirmation.getResult().getButtonData()
-                    != javafx.scene.control.ButtonBar.ButtonData.OK_DONE) {
+        if (!confirmed) {
             return;
         }
 
@@ -1208,32 +1217,12 @@ public class AdminClaimsScreen {
             : value;
     }
 
-    private void showMessage(
-        String title,
-        String message
-    ) {
-
-        Alert alert = new Alert(Alert.AlertType.INFORMATION);
-
-        alert.setTitle(title);
-        alert.setHeaderText(null);
-        alert.setContentText(message);
-
-        alert.showAndWait();
+    private void showMessage(String title, String message) {
+        AppDialog.showInfo(title, message);
     }
 
-    private void showError(
-        String title,
-        String message
-    ) {
-
-        Alert alert = new Alert(Alert.AlertType.ERROR);
-
-        alert.setTitle(title);
-        alert.setHeaderText(null);
-        alert.setContentText(message);
-
-        alert.showAndWait();
+    private void showError(String title, String message) {
+        AppDialog.showError(title, message);
     }
 
     public BorderPane getView() {

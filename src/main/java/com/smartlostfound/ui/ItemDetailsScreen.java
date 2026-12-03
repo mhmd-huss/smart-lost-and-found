@@ -7,7 +7,6 @@ import com.smartlostfound.util.KeyboardNavigation;
 
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
-import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
@@ -28,8 +27,6 @@ import com.smartlostfound.service.UserPreferencesService;
 import javafx.concurrent.Task;
 
 import com.smartlostfound.service.ItemReportService;
-import javafx.scene.control.ButtonType;
-import java.util.Optional;
 
 import com.smartlostfound.util.ImageLoader;
 
@@ -45,6 +42,7 @@ import com.smartlostfound.service.FavoriteReportService;
 import javafx.geometry.NodeOrientation;
 import javafx.scene.Parent;
 import com.smartlostfound.util.LanguageManager;
+import com.smartlostfound.util.AppDialog;
 
 public class ItemDetailsScreen {
 
@@ -974,12 +972,10 @@ public class ItemDetailsScreen {
     }
 
     private void showMessage(String title, String message) {
-
-        Alert alert = new Alert(Alert.AlertType.INFORMATION);
-        alert.setTitle(tr(title));
-        alert.setHeaderText(null);
-        alert.setContentText(tr(message));
-        alert.showAndWait();
+        AppDialog.showInfo(
+            tr(title),
+            tr(message)
+        );
     }
 
     private VBox createPhotoView() {
@@ -1035,17 +1031,12 @@ public class ItemDetailsScreen {
 
     private void deleteReport() {
 
-        Alert confirmation = new Alert(Alert.AlertType.CONFIRMATION);
-
-        confirmation.setTitle(tr("Delete Report"));
-        confirmation.setHeaderText(tr("Delete this report?"));
-        confirmation.setContentText(
+        boolean confirmed = AppDialog.showConfirmation(
+            tr("Delete Report"),
             tr("This action cannot be undone. Are you sure you want to continue?")
         );
 
-        Optional<ButtonType> result = confirmation.showAndWait();
-
-        if (result.isEmpty() || result.get() != ButtonType.OK) {
+        if (!confirmed) {
             return;
         }
 

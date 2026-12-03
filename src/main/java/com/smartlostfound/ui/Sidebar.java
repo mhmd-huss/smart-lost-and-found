@@ -32,6 +32,8 @@ import com.smartlostfound.util.LanguageManager;
 public class Sidebar extends VBox {
 
     private List<Button> navigationButtons = new ArrayList<>();
+    private Button activeNavigationButton;
+    private boolean activeButtonPositioned = false;
 
     private final NotificationService notificationService =
             new NotificationService();
@@ -271,6 +273,22 @@ public class Sidebar extends VBox {
         // Scrollable navigation area
         ScrollPane navigationScroll = new ScrollPane(navigation);
 
+        // Keep navigation content in its correct language direction.
+        navigation.setNodeOrientation(
+            LanguageManager.isArabic()
+                ? NodeOrientation.RIGHT_TO_LEFT
+                : NodeOrientation.LEFT_TO_RIGHT
+        );
+
+        // Position scrollbar: left in English, right in Arabic.
+        navigationScroll.setNodeOrientation(
+            LanguageManager.isArabic()
+                ? NodeOrientation.LEFT_TO_RIGHT
+                : NodeOrientation.RIGHT_TO_LEFT
+        );
+
+        navigationScroll.getStyleClass().add("app-scroll-pane");
+
         navigationScroll.setFitToWidth(true);
         navigationScroll.setHbarPolicy(
             ScrollPane.ScrollBarPolicy.NEVER
@@ -381,6 +399,22 @@ public class Sidebar extends VBox {
             profileSection
         );
 
+        // Wait until JavaFX has calculated the actual viewport dimensions.
+        navigationScroll.viewportBoundsProperty().addListener(
+            (observable, oldBounds, newBounds) ->
+                scheduleActiveButtonScroll(navigationScroll, navigation)
+        );
+
+        navigation.layoutBoundsProperty().addListener(
+            (observable, oldBounds, newBounds) ->
+                scheduleActiveButtonScroll(navigationScroll, navigation)
+        );
+
+        // Initial attempt after the sidebar is constructed.
+        Platform.runLater(() ->
+            scheduleActiveButtonScroll(navigationScroll, navigation)
+        );
+
         // Start checking when this sidebar enters a scene.
         // Stop checking when it is removed.
         sceneProperty().addListener((observable, oldScene, newScene) -> {
@@ -391,6 +425,65 @@ public class Sidebar extends VBox {
             }
         });
     }
+
+
+    
+    private void scheduleActiveButtonScroll(
+            ScrollPane scrollPane,
+            VBox navigation) {
+
+        if (activeButtonPositioned || activeNavigationButton == null) {
+            return;
+        }
+
+        Platform.runLater(() -> {
+
+            if (activeButtonPositioned || activeNavigationButton == null) {
+                return;
+            }
+
+            double contentHeight =
+                    navigation.getLayoutBounds().getHeight();
+
+            double viewportHeight =
+                    scrollPane.getViewportBounds().getHeight();
+
+            double buttonHeight =
+                    activeNavigationButton.getLayoutBounds().getHeight();
+
+            // Wait until JavaFX has completed the necessary layout.
+            if (contentHeight <= 0 ||
+                    viewportHeight <= 0 ||
+                    buttonHeight <= 0) {
+                return;
+            }
+
+            double maxScroll = contentHeight - viewportHeight;
+
+            if (maxScroll <= 0) {
+                activeButtonPositioned = true;
+                return;
+            }
+
+            double buttonY =
+                    activeNavigationButton.getBoundsInParent().getMinY();
+
+            // Center the selected button in the visible area.
+            double targetOffset =
+                    buttonY - (viewportHeight - buttonHeight) / 2;
+
+            targetOffset = Math.max(
+                    0,
+                    Math.min(maxScroll, targetOffset)
+            );
+
+            scrollPane.setVvalue(targetOffset / maxScroll);
+
+            activeButtonPositioned = true;
+        });
+    }
+
+
 
     
     private Button createNavigationButton(
@@ -490,6 +583,10 @@ public class Sidebar extends VBox {
         );
 
         boolean active = page.equals(activePage);
+
+        if (active) {
+            activeNavigationButton = button;
+        }
 
         if (active) {
 

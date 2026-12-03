@@ -16,6 +16,7 @@ import javafx.geometry.NodeOrientation;
 import com.smartlostfound.util.LanguageManager;
 
 import java.sql.SQLException;
+import com.smartlostfound.util.AppDialog;
 
 public class RegisterScreen {
 
@@ -438,12 +439,13 @@ public class RegisterScreen {
             String title,
             String message
     ) {
-
-        Alert alert = new Alert(type);
-        alert.setTitle(title);
-        alert.setHeaderText(null);
-        alert.setContentText(message);
-        alert.showAndWait();
+        if (type == Alert.AlertType.ERROR) {
+            AppDialog.showError(title, message);
+        } else if (type == Alert.AlertType.WARNING) {
+            AppDialog.showWarning(title, message);
+        } else {
+            AppDialog.showInfo(title, message);
+        }
     }
 
     public Parent getView() {

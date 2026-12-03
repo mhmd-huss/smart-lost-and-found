@@ -24,6 +24,8 @@ import com.smartlostfound.service.UserPreferencesService;
 import com.smartlostfound.model.UserPreferences;
 import com.smartlostfound.util.LanguageManager;
 import javafx.geometry.NodeOrientation;
+import com.smartlostfound.util.AppDialog;
+import javafx.concurrent.Task;
 
 public class LoginScreen {
 
@@ -34,6 +36,8 @@ public class LoginScreen {
     private PasswordField passwordField;
     private TextField visiblePasswordField;
     private CheckBox showPasswordCheckBox;
+    private Button loginButton;
+    private StackPane loadingOverlay;
 
     private final AuthenticationService authenticationService =
         new AuthenticationService();
@@ -258,7 +262,7 @@ public class LoginScreen {
         );
 
         // Login button
-        Button loginButton = new Button(
+        loginButton = new Button(
             LanguageManager.get("login.signIn")
         );
         loginButton.setDefaultButton(true);
@@ -348,6 +352,9 @@ public class LoginScreen {
 
         root.getChildren().add(mainContainer);
 
+        loadingOverlay = createLoadingOverlay();
+        root.getChildren().add(loadingOverlay);
+
         // Preserve keyboard navigation
         KeyboardNavigation.enable(root, List.of(
             usernameField,
@@ -377,60 +384,110 @@ public class LoginScreen {
     
     private void handleLogin() {
 
+        if (loginButton.isDisabled()) {
+            return;
+        }
+
         String usernameOrEmail = usernameField.getText().trim();
         String password = passwordField.getText();
 
-        try {
+        loginButton.setDisable(true);
 
-            Optional<User> result = authenticationService.login(
+        loadingOverlay.setManaged(true);
+        loadingOverlay.setVisible(true);
+
+        Task<LoginResult> task = new Task<>() {
+
+            @Override
+            protected LoginResult call() throws Exception {
+
+                Optional<User> result = authenticationService.login(
                     usernameOrEmail,
                     password
-            );
-
-            if (result.isEmpty()) {
-                showAlert(
-                        Alert.AlertType.ERROR,
-                        LanguageManager.get("login.failed"),
-                        LanguageManager.get("login.incorrectCredentials")
                 );
+
+                if (result.isEmpty()) {
+                    return null;
+                }
+
+                User user = result.get();
+
+                UserPreferencesService preferencesService =
+                    new UserPreferencesService();
+
+                UserPreferences preferences =
+                    preferencesService.getPreferences(user.getId());
+
+                return new LoginResult(user, preferences);
+            }
+        };
+
+        task.setOnSucceeded(e -> {
+
+            loadingOverlay.setVisible(false);
+            loadingOverlay.setManaged(false);
+            loginButton.setDisable(false);
+
+            LoginResult result = task.getValue();
+
+            if (result == null) {
+
+                showAlert(
+                    Alert.AlertType.ERROR,
+                    LanguageManager.get("login.failed"),
+                    LanguageManager.get("login.incorrectCredentials")
+                );
+
                 return;
             }
 
-            User user = result.get();
-            AppSession.setCurrentUser(user);
+            AppSession.setCurrentUser(result.user);
 
-            UserPreferencesService preferencesService =
-                    new UserPreferencesService();
+            LanguageManager.setLanguage(
+                result.preferences.getLanguage()
+            );
 
-            UserPreferences preferences =
-                    preferencesService.getPreferences(user.getId());
-
-            LanguageManager.setLanguage(preferences.getLanguage());
-
-            // Keep the local startup language synchronized with this user's preference.
-            MainApp.saveLastUsedLanguage(LanguageManager.getCurrentLanguage());
+            MainApp.saveLastUsedLanguage(
+                LanguageManager.getCurrentLanguage()
+            );
 
             DashboardScreen dashboard = new DashboardScreen(stage);
             stage.getScene().setRoot(dashboard.getView());
+        });
 
-        } catch (IllegalArgumentException e) {
+        task.setOnFailed(e -> {
 
-            showAlert(
+            loadingOverlay.setVisible(false);
+            loadingOverlay.setManaged(false);
+            loginButton.setDisable(false);
+
+            Throwable error = task.getException();
+
+            if (error instanceof IllegalArgumentException) {
+
+                showAlert(
                     Alert.AlertType.ERROR,
                     LanguageManager.get("login.failed"),
-                    e.getMessage()
-            );
+                    error.getMessage()
+                );
 
-        } catch (SQLException e) {
+            } else {
 
-            showAlert(
+                showAlert(
                     Alert.AlertType.ERROR,
                     LanguageManager.get("login.databaseError"),
                     LanguageManager.get("login.databaseError.message")
-            );
+                );
 
-            e.printStackTrace();
-        }
+                if (error != null) {
+                    error.printStackTrace();
+                }
+            }
+        });
+
+        Thread thread = new Thread(task, "login-task");
+        thread.setDaemon(true);
+        thread.start();
     }
 
 
@@ -439,15 +496,74 @@ public class LoginScreen {
             String title,
             String message
     ) {
+        if (type == Alert.AlertType.ERROR) {
+            AppDialog.showError(title, message);
+        } else if (type == Alert.AlertType.WARNING) {
+            AppDialog.showWarning(title, message);
+        } else {
+            AppDialog.showInfo(title, message);
+        }
+    }
 
-        Alert alert = new Alert(type);
-        alert.setTitle(title);
-        alert.setHeaderText(null);
-        alert.setContentText(message);
-        alert.showAndWait();
+    private StackPane createLoadingOverlay() {
+
+        ProgressIndicator spinner = new ProgressIndicator();
+        spinner.setPrefSize(48, 48);
+        spinner.setMaxSize(48, 48);
+        spinner.setStyle("-fx-progress-color: #245747;");
+
+        Label loadingText = new Label(
+            LanguageManager.get("login.signIn") + "..."
+        );
+
+        loadingText.setStyle(
+            "-fx-text-fill: #183D32;" +
+            "-fx-font-size: 14px;" +
+            "-fx-font-weight: bold;"
+        );
+
+        VBox loadingCard = new VBox(16, spinner, loadingText);
+        loadingCard.setAlignment(Pos.CENTER);
+        loadingCard.setPadding(new Insets(30, 45, 30, 45));
+
+        loadingCard.setStyle(
+            "-fx-background-color: white;" +
+            "-fx-background-radius: 14;" +
+            "-fx-border-color: #DCE4DD;" +
+            "-fx-border-radius: 14;" +
+            "-fx-effect: dropshadow(gaussian, rgba(24,61,50,0.15), 20, 0.1, 0, 5);"
+        );
+
+        StackPane overlay = new StackPane(loadingCard);
+
+        overlay.setStyle(
+            "-fx-background-color: rgba(24,61,50,0.25);"
+        );
+
+        overlay.setAlignment(Pos.CENTER);
+        overlay.setPickOnBounds(true);
+
+        overlay.setVisible(false);
+        overlay.setManaged(false);
+
+        return overlay;
     }
 
     public Parent getView() {
         return root;
+    }
+
+    private static class LoginResult {
+
+        private final User user;
+        private final UserPreferences preferences;
+
+        private LoginResult(
+                User user,
+                UserPreferences preferences) {
+
+            this.user = user;
+            this.preferences = preferences;
+        }
     }
 }

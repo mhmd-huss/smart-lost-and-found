@@ -1,4 +1,3 @@
-
 package com.smartlostfound.model.enums;
 
 public enum ItemStatus {

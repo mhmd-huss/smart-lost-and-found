@@ -46,6 +46,10 @@ import com.smartlostfound.app.AppSession;
 import com.smartlostfound.service.SavedSearchService;
 import javafx.geometry.NodeOrientation;
 import com.smartlostfound.util.LanguageManager;
+import javafx.scene.image.Image;
+import com.smartlostfound.util.AppDialog;
+import javafx.scene.control.ProgressIndicator;
+import javafx.scene.layout.StackPane;
 
 public class FoundItemsScreen {
 
@@ -57,6 +61,7 @@ public class FoundItemsScreen {
     private ComboBox<String> statusFilter;
 
     private FlowPane itemsContainer;
+    private StackPane loadingOverlay;
 
     private final ItemReportService itemReportService =
             new ItemReportService();
@@ -84,6 +89,15 @@ public class FoundItemsScreen {
     private void createUI() {
 
         root = new BorderPane();
+
+        var cssResource = getClass().getResource("/css/app.css");
+
+        if (cssResource != null) {
+            root.getStylesheets().add(cssResource.toExternalForm());
+        } else {
+            System.err.println("Could not find /css/app.css");
+        }
+
         root.setStyle("-fx-background-color: #F5F3EC;");
 
         root.setNodeOrientation(
@@ -147,44 +161,56 @@ public class FoundItemsScreen {
         HBox.setHgrow(header.getChildren().get(0), Priority.ALWAYS);
 
         searchField = new TextField();
+
         searchField.setPromptText(
-            LanguageManager.get("found.searchPrompt")
+                LanguageManager.get("found.searchPrompt")
         );
+
         searchField.setPrefHeight(42);
-        searchField.setStyle(
-            "-fx-background-color: white;" +
-            "-fx-background-radius: 7;" +
-            "-fx-border-color: #DCE4DD;" +
-            "-fx-border-radius: 7;" +
-            "-fx-padding: 0 12px;" +
-            "-fx-font-size: 12px;"
-        );
+        searchField.setPrefWidth(350);
+        searchField.setMinWidth(220);
+
+        searchField.getStyleClass().add("search-field");
 
         categoryFilter = new ComboBox<>();
+
         categoryFilter.getItems().addAll(
-            LanguageManager.get("found.allCategories"),
-            LanguageManager.get("found.electronics"),
-            LanguageManager.get("found.personalBelongings"),
-            LanguageManager.get("found.documentsAccessories")
+                LanguageManager.get("found.allCategories"),
+                LanguageManager.get("found.electronics"),
+                LanguageManager.get("found.personalBelongings"),
+                LanguageManager.get("found.documentsAccessories")
         );
+
         categoryFilter.setValue(
-            LanguageManager.get("found.allCategories")
+                LanguageManager.get("found.allCategories")
         );
+
         categoryFilter.setPrefHeight(42);
+        categoryFilter.setPrefWidth(180);
+        categoryFilter.setMinWidth(150);
+
+        categoryFilter.getStyleClass().add("filter-combo");
 
         statusFilter = new ComboBox<>();
+
         statusFilter.getItems().addAll(
-            LanguageManager.get("found.allStatuses"),
-            LanguageManager.get("found.available"),
-            LanguageManager.get("found.matched"),
-            LanguageManager.get("found.claimPending"),
-            LanguageManager.get("found.returned"),
-            LanguageManager.get("found.closed")
+                LanguageManager.get("found.allStatuses"),
+                LanguageManager.get("found.available"),
+                LanguageManager.get("found.matched"),
+                LanguageManager.get("found.claimPending"),
+                LanguageManager.get("found.returned"),
+                LanguageManager.get("found.closed")
         );
+
         statusFilter.setValue(
-            LanguageManager.get("found.allStatuses")
+                LanguageManager.get("found.allStatuses")
         );
+
         statusFilter.setPrefHeight(42);
+        statusFilter.setPrefWidth(180);
+        statusFilter.setMinWidth(150);
+
+        statusFilter.getStyleClass().add("filter-combo");
 
         Button saveSearchButton = new Button(
             LanguageManager.get("found.saveSearch")
@@ -202,16 +228,17 @@ public class FoundItemsScreen {
 
         saveSearchButton.setOnAction(e -> saveCurrentSearch());
 
-        HBox filters = new HBox(
-            12,
-            searchField,
-            categoryFilter,
-            statusFilter,
-            saveSearchButton
+        FlowPane filters = new FlowPane(
+                12,
+                12,
+                searchField,
+                categoryFilter,
+                statusFilter,
+                saveSearchButton
         );
 
         filters.setAlignment(Pos.CENTER_LEFT);
-        HBox.setHgrow(searchField, Priority.ALWAYS);
+        filters.getStyleClass().add("filter-bar");
 
         Label resultsTitle = new Label(
             LanguageManager.get("found.recentItems")
@@ -228,7 +255,6 @@ public class FoundItemsScreen {
         itemsContainer.setVgap(18);
         itemsContainer.setPrefWrapLength(850);
 
-        loadFoundItems();
 
         searchField.textProperty().addListener(
             (observable, oldValue, newValue) -> filterItems()
@@ -253,18 +279,67 @@ public class FoundItemsScreen {
         content.getChildren().add(mainContent);
 
         ScrollPane scrollPane = new ScrollPane(content);
+
+        scrollPane.getStyleClass().add("app-scroll-pane");
+
         scrollPane.setFitToWidth(true);
-        scrollPane.setStyle(
-            "-fx-background: #F5F3EC;" +
-            "-fx-background-color: transparent;"
+
+        scrollPane.setHbarPolicy(
+                ScrollPane.ScrollBarPolicy.NEVER
         );
 
-        root.setCenter(scrollPane);
+        scrollPane.setStyle(
+                "-fx-background: #F5F3EC;" +
+                "-fx-background-color: transparent;"
+        );
+
+        StackPane contentContainer = new StackPane(scrollPane);
+
+        loadingOverlay = createLoadingOverlay();
+        contentContainer.getChildren().add(loadingOverlay);
+
+        root.setCenter(contentContainer);
+
+        loadFoundItems();
 
         KeyboardNavigation.enable(
             root,
             List.copyOf(sidebar.getNavigationButtons())
         );
+    }
+
+    private StackPane createLoadingOverlay() {
+        ProgressIndicator spinner = new ProgressIndicator();
+        spinner.setPrefSize(48, 48);
+        spinner.setMaxSize(48, 48);
+        spinner.setStyle("-fx-progress-color: #245747;");
+
+        VBox loadingCard = new VBox(spinner);
+        loadingCard.setAlignment(Pos.CENTER);
+        loadingCard.setPadding(new Insets(28));
+        loadingCard.setStyle(
+            "-fx-background-color: white;" +
+            "-fx-background-radius: 14;" +
+            "-fx-border-color: #DCE4DD;" +
+            "-fx-border-radius: 14;" +
+            "-fx-effect: dropshadow(gaussian, rgba(24,61,50,0.15), 20, 0.1, 0, 5);"
+        );
+
+        StackPane overlay = new StackPane(loadingCard);
+        overlay.setAlignment(Pos.CENTER);
+        overlay.setStyle(
+            "-fx-background-color: rgba(245,243,236,0.75);"
+        );
+        overlay.setPickOnBounds(true);
+
+        return overlay;
+    }
+
+    private void finishLoading() {
+        if (loadingOverlay != null) {
+            loadingOverlay.setVisible(false);
+            loadingOverlay.setManaged(false);
+        }
     }
 
     
@@ -316,6 +391,7 @@ public class FoundItemsScreen {
             itemsContainer.getChildren().add(errorLabel);
 
             task.getException().printStackTrace();
+            finishLoading();
         });
 
         Thread thread = new Thread(task, "found-items-loader");
@@ -429,7 +505,8 @@ public class FoundItemsScreen {
 
         VBox card = new VBox(12);
 
-        card.setPrefWidth(350);
+        card.setPrefWidth(420);
+        card.setMinWidth(420);
         card.setMinHeight(300);
         card.setPadding(new Insets(18));
 
@@ -443,7 +520,7 @@ public class FoundItemsScreen {
 
         ImageView itemImage = new ImageView();
 
-        itemImage.setFitWidth(310);
+        itemImage.setFitWidth(380);
         itemImage.setFitHeight(150);
         itemImage.setPreserveRatio(true);
         itemImage.setSmooth(true);
@@ -458,7 +535,31 @@ public class FoundItemsScreen {
                 "-fx-background-radius: 8;"
         );
 
-        ImageLoader.load(itemImage, item.getImagePath());
+        String imagePath = item.getImagePath();
+
+        if (imagePath == null || imagePath.isBlank()) {
+
+            var logoResource = getClass().getResource(
+                    "/images/placeholder-logo.png"
+            );
+
+            if (logoResource != null) {
+
+                itemImage.setImage(
+                        new Image(logoResource.toExternalForm())
+                );
+
+            } else {
+
+                System.err.println(
+                        "Could not find /images/placeholder-logo.png"
+                );
+            }
+
+        } else {
+
+            ImageLoader.load(itemImage, imagePath);
+        }
 
         String categoryName = item.getCategory() == null
                 ? LanguageManager.get("found.uncategorized")
@@ -666,13 +767,7 @@ public class FoundItemsScreen {
     }
 
     private void showMessage(String title, String message) {
-
-        Alert alert = new Alert(Alert.AlertType.INFORMATION);
-        alert.setTitle(title);
-        alert.setHeaderText(null);
-        alert.setContentText(message);
-
-        alert.showAndWait();
+        AppDialog.showInfo(title, message);
     }
 
     public BorderPane getView() {
@@ -686,6 +781,7 @@ public class FoundItemsScreen {
         if (currentUser == null) {
             favoriteReportIds.clear();
             filterItems();
+            finishLoading();
             return;
         }
 
@@ -709,12 +805,14 @@ public class FoundItemsScreen {
         task.setOnSucceeded(event -> {
             favoriteReportIds = task.getValue();
             filterItems();
+            finishLoading();
         });
 
         task.setOnFailed(event -> {
             task.getException().printStackTrace();
             favoriteReportIds.clear();
             filterItems();
+            finishLoading();
         });
 
         Thread thread = new Thread(task, "lost-favorites-loader");
@@ -896,19 +994,11 @@ public class FoundItemsScreen {
         final Integer finalCategoryId = categoryId;
         final ItemStatus finalStatus = status;
 
-        TextInputDialog dialog = new TextInputDialog();
-
-        dialog.setTitle(
-                LanguageManager.get("found.saveSearchTitle")
-        );
-        dialog.setHeaderText(
-                LanguageManager.get("found.saveSearchHeader")
-        );
-        dialog.setContentText(
+        AppDialog.showInput(
+                LanguageManager.get("found.saveSearchTitle"),
+                LanguageManager.get("found.saveSearchHeader"),
                 LanguageManager.get("found.searchName")
-        );
-
-        dialog.showAndWait().ifPresent(name -> {
+        ).ifPresent(name -> {
 
             if (name.isBlank()) {
                 showMessage(
@@ -940,12 +1030,15 @@ public class FoundItemsScreen {
             task.setOnSucceeded(event -> {
 
                 if (task.getValue() != null) {
-                    showMessage(
+
+                    AppDialog.showSuccess(
                             LanguageManager.get("found.searchSaved"),
                             LanguageManager.get("found.searchSavedMessage")
                     );
+
                 } else {
-                    showMessage(
+
+                    AppDialog.showError(
                             LanguageManager.get("found.saveFailed"),
                             LanguageManager.get("found.saveFailedMessage")
                     );
@@ -956,7 +1049,7 @@ public class FoundItemsScreen {
 
                 Throwable error = task.getException();
 
-                showMessage(
+                AppDialog.showError(
                         LanguageManager.get("found.saveFailed"),
                         error == null
                                 ? LanguageManager.get("found.saveError")

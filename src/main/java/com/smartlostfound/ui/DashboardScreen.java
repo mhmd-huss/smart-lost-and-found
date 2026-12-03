@@ -41,6 +41,9 @@ import com.smartlostfound.service.UserPreferencesService;
 import com.smartlostfound.task.StatisticsTask;
 import com.smartlostfound.util.LanguageManager;
 import java.text.MessageFormat;
+import com.smartlostfound.util.AppDialog;
+import javafx.scene.control.ProgressIndicator;
+import javafx.scene.layout.StackPane;
 
 public class DashboardScreen {
 
@@ -59,6 +62,9 @@ public class DashboardScreen {
 
     private final UserPreferencesService preferencesService =
             new UserPreferencesService();
+    
+    private StackPane loadingOverlay;
+    private int pendingDashboardLoads = 2;
 
     private VBox dashboardContent;
     private HBox statistics;
@@ -70,7 +76,7 @@ public class DashboardScreen {
 
 
     private String dateFormatPattern = "dd/MM/yyyy";
-    private boolean compactLayout = false;
+    private boolean compactLayout = true;
 
 
     public DashboardScreen(Stage stage) {
@@ -225,6 +231,9 @@ public class DashboardScreen {
 
         ScrollPane scrollPane = new ScrollPane(dashboardContent);
 
+        // Apply the shared application scrollbar design.
+        scrollPane.getStyleClass().add("app-scroll-pane");
+
         scrollPane.setFitToWidth(true);
         scrollPane.setHbarPolicy(
             ScrollPane.ScrollBarPolicy.NEVER
@@ -235,7 +244,12 @@ public class DashboardScreen {
             "-fx-background-color: transparent;"
         );
 
-        root.setCenter(scrollPane);
+        StackPane contentContainer = new StackPane(scrollPane);
+
+        loadingOverlay = createDashboardLoadingOverlay();
+        contentContainer.getChildren().add(loadingOverlay);
+
+        root.setCenter(contentContainer);
 
         // Keyboard navigation
         KeyboardNavigation.enable(
@@ -247,6 +261,44 @@ public class DashboardScreen {
         loadDashboardData();
         loadRecentActivities();
         loadDisplayPreferences();
+    }
+
+    private StackPane createDashboardLoadingOverlay() {
+        ProgressIndicator spinner = new ProgressIndicator();
+        spinner.setPrefSize(48, 48);
+        spinner.setMaxSize(48, 48);
+        spinner.setStyle("-fx-progress-color: #245747;");
+
+        VBox loadingCard = new VBox(spinner);
+        loadingCard.setAlignment(javafx.geometry.Pos.CENTER);
+        loadingCard.setPadding(new Insets(28));
+        loadingCard.setStyle(
+            "-fx-background-color: white;" +
+            "-fx-background-radius: 14;" +
+            "-fx-border-color: #DCE4DD;" +
+            "-fx-border-radius: 14;" +
+            "-fx-effect: dropshadow(gaussian, rgba(24,61,50,0.15), 20, 0.1, 0, 5);"
+        );
+
+        StackPane overlay = new StackPane(loadingCard);
+        overlay.setAlignment(javafx.geometry.Pos.CENTER);
+        overlay.setStyle(
+            "-fx-background-color: rgba(245,243,236,0.75);"
+        );
+        overlay.setPickOnBounds(true);
+
+        return overlay;
+    }
+
+    private void finishDashboardLoading() {
+        if (pendingDashboardLoads > 0) {
+            pendingDashboardLoads--;
+        }
+
+        if (pendingDashboardLoads == 0 && loadingOverlay != null) {
+            loadingOverlay.setVisible(false);
+            loadingOverlay.setManaged(false);
+        }
     }
 
 
@@ -357,9 +409,9 @@ public class DashboardScreen {
     
     private VBox createChartCard() {
 
-        VBox card = new VBox(18);
+        VBox card = new VBox(10);
 
-        card.setPadding(new Insets(22));
+        card.setPadding(new Insets(16));
 
         card.setNodeOrientation(
             LanguageManager.isArabic()
@@ -398,8 +450,8 @@ public class DashboardScreen {
 
         monthlyChart = new DashboardChart();
 
-        monthlyChart.setPrefHeight(280);
-        monthlyChart.setMinHeight(240);
+        monthlyChart.setPrefHeight(185);
+        monthlyChart.setMinHeight(150);
         monthlyChart.setMaxWidth(Double.MAX_VALUE);
 
         card.getChildren().addAll(
@@ -418,9 +470,9 @@ public class DashboardScreen {
     
     private VBox createActivityCard() {
 
-        VBox card = new VBox(18);
+        VBox card = new VBox(10);
 
-        card.setPadding(new Insets(22));
+        card.setPadding(new Insets(16));
 
         card.setNodeOrientation(
             LanguageManager.isArabic()
@@ -446,7 +498,7 @@ public class DashboardScreen {
             "-fx-font-weight: bold;"
         );
 
-        activityEntries = new VBox(17);
+        activityEntries = new VBox(9);
 
         Label loadingLabel = new Label(
             LanguageManager.get("dashboard.loadingActivity")
@@ -507,7 +559,7 @@ public class DashboardScreen {
                 ? activity
                 : LanguageManager.get(activityKey);
 
-        VBox entry = new VBox(5);
+        VBox entry = new VBox(3);
 
         entry.setNodeOrientation(
             LanguageManager.isArabic()
@@ -548,12 +600,7 @@ public class DashboardScreen {
 
 
     private void showMessage(String title, String message) {
-
-        Alert alert = new Alert(Alert.AlertType.INFORMATION);
-        alert.setTitle(title);
-        alert.setHeaderText(null);
-        alert.setContentText(message);
-        alert.showAndWait();
+        AppDialog.showInfo(title, message);
     }
 
     private void handleNavigation(String page) {
@@ -667,6 +714,7 @@ public class DashboardScreen {
 
             // Update monthly chart.
             updateMonthlyChart(stats.getMonthlyReportCounts());
+            finishDashboardLoading();
         });
 
         task.setOnFailed(event -> {
@@ -681,6 +729,7 @@ public class DashboardScreen {
             if (error != null) {
                 error.printStackTrace();
             }
+            finishDashboardLoading();
         });
 
         Thread thread = new Thread(task, "dashboard-data-loader");
@@ -746,6 +795,7 @@ public class DashboardScreen {
                 );
 
                 activityEntries.getChildren().add(emptyLabel);
+                finishDashboardLoading();
                 return;
             }
 
@@ -759,6 +809,7 @@ public class DashboardScreen {
                         )
                 );
             }
+            finishDashboardLoading();
         });
 
         task.setOnFailed(event -> {
@@ -777,6 +828,7 @@ public class DashboardScreen {
             activityEntries.getChildren().add(errorLabel);
 
             task.getException().printStackTrace();
+            finishDashboardLoading();
         });
 
         Thread thread = new Thread(task, "recent-activity-loader");
@@ -987,17 +1039,17 @@ public class DashboardScreen {
             chartCard.setSpacing(18);
             chartCard.setPadding(new Insets(22));
 
-            monthlyChart.setPrefHeight(280);
-            monthlyChart.setMinHeight(240);
+            monthlyChart.setPrefHeight(200);
+            monthlyChart.setMinHeight(160);
 
             // Recent activity
             activityCard.setSpacing(18);
             activityCard.setPadding(new Insets(22));
 
-            activityCard.setPrefWidth(300);
-            activityCard.setMinWidth(260);
+            activityCard.setPrefWidth(270);
+            activityCard.setMinWidth(240);
 
-            activityEntries.setSpacing(17);
+            activityEntries.setSpacing(9);
         }
     }
 

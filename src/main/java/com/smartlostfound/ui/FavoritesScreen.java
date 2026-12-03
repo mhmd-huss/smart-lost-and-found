@@ -44,6 +44,9 @@ public class FavoritesScreen {
     private void createUI() {
 
         root = new BorderPane();
+        root.getStylesheets().add(
+            getClass().getResource("/css/app.css").toExternalForm()
+        );
         root.setStyle("-fx-background-color: #F5F3EC;");
         root.setNodeOrientation(
             LanguageManager.isArabic()
@@ -90,8 +93,12 @@ public class FavoritesScreen {
         favoritesContainer.setPadding(new Insets(5, 0, 15, 0));
 
         ScrollPane scrollPane = new ScrollPane(favoritesContainer);
+
+        scrollPane.getStyleClass().add("app-scroll-pane");
+
         scrollPane.setFitToWidth(true);
         scrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+
         scrollPane.setStyle(
             "-fx-background: #F5F3EC;" +
             "-fx-background-color: transparent;"
@@ -200,8 +207,8 @@ public class FavoritesScreen {
                 ? NodeOrientation.RIGHT_TO_LEFT
                 : NodeOrientation.LEFT_TO_RIGHT
         );
-        card.setPrefWidth(310);
-        card.setMinWidth(280);
+        card.setPrefWidth(420);
+        card.setMinWidth(420);
         card.setPadding(new Insets(20));
 
         card.setStyle(

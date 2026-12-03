@@ -18,7 +18,6 @@ import javafx.concurrent.Task;
 import javafx.geometry.Insets;
 import javafx.geometry.NodeOrientation;
 import javafx.geometry.Pos;
-import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
@@ -29,6 +28,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
+import com.smartlostfound.util.AppDialog;
 
 public class NotificationsScreen {
 
@@ -61,6 +61,9 @@ public class NotificationsScreen {
     private void createUI() {
 
         root = new BorderPane();
+        root.getStylesheets().add(
+            getClass().getResource("/css/app.css").toExternalForm()
+        );
         root.setStyle("-fx-background-color: #F5F3EC;");
         root.setNodeOrientation(
             LanguageManager.isArabic()
@@ -149,16 +152,10 @@ public class NotificationsScreen {
             LanguageManager.get("notifications.searchPrompt")
         );
 
+        searchField.setPrefWidth(350);
+        searchField.setMinWidth(220);
         searchField.setPrefHeight(42);
-
-        searchField.setStyle(
-            "-fx-background-color: white;" +
-            "-fx-background-radius: 7;" +
-            "-fx-border-color: #DCE4DD;" +
-            "-fx-border-radius: 7;" +
-            "-fx-padding: 0 12px;" +
-            "-fx-font-size: 12px;"
-        );
+        searchField.getStyleClass().add("search-field");
 
         // Type filter
         typeFilter = new ComboBox<>();
@@ -176,6 +173,9 @@ public class NotificationsScreen {
         );
 
         typeFilter.setPrefHeight(42);
+        typeFilter.setPrefWidth(210);
+        typeFilter.setMinWidth(180);
+        typeFilter.getStyleClass().add("filter-combo");
 
         HBox filters = new HBox(
             12,
@@ -204,6 +204,9 @@ public class NotificationsScreen {
         ScrollPane scrollPane = new ScrollPane(content);
 
         scrollPane.setFitToWidth(true);
+        scrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        scrollPane.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
+        scrollPane.getStyleClass().add("app-scroll-pane");
 
         scrollPane.setStyle(
             "-fx-background: #F5F3EC;" +
@@ -692,26 +695,14 @@ public class NotificationsScreen {
             return;
         }
 
-        Alert confirmation = new Alert(
-            Alert.AlertType.CONFIRMATION
-        );
-
-        confirmation.setTitle(
-            LanguageManager.get("notifications.deleteTitle")
-        );
-
-        confirmation.setHeaderText(
+        boolean confirmed = AppDialog.showConfirmation(
+            LanguageManager.get("notifications.deleteTitle"),
             LanguageManager.get("notifications.deleteHeader")
+                + "\n\n"
+                + LanguageManager.get("notifications.deleteConfirmation")
         );
 
-        confirmation.setContentText(
-            LanguageManager.get("notifications.deleteConfirmation")
-        );
-
-        if (confirmation.showAndWait().isEmpty()
-                || confirmation.getResult().getButtonData()
-                    != javafx.scene.control.ButtonBar.ButtonData.OK_DONE) {
-
+        if (!confirmed) {
             return;
         }
 
@@ -952,32 +943,18 @@ public class NotificationsScreen {
             : value;
     }
 
-    private void showMessage(
+   private void showMessage(
         String title,
         String message
     ) {
-
-        Alert alert = new Alert(Alert.AlertType.INFORMATION);
-
-        alert.setTitle(title);
-        alert.setHeaderText(null);
-        alert.setContentText(message);
-
-        alert.showAndWait();
+        AppDialog.showInfo(title, message);
     }
 
     private void showError(
         String title,
         String message
     ) {
-
-        Alert alert = new Alert(Alert.AlertType.ERROR);
-
-        alert.setTitle(title);
-        alert.setHeaderText(null);
-        alert.setContentText(message);
-
-        alert.showAndWait();
+        AppDialog.showError(title, message);
     }
 
     public BorderPane getView() {

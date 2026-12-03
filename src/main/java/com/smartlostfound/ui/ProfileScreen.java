@@ -30,6 +30,7 @@ import javafx.concurrent.Task;
 import javafx.geometry.NodeOrientation;
 import javafx.scene.Parent;
 import com.smartlostfound.util.LanguageManager;
+import com.smartlostfound.util.AppDialog;
 
 public class ProfileScreen {
 
@@ -683,12 +684,10 @@ public class ProfileScreen {
     }
 
     private void showMessage(String title, String message) {
-
-        Alert alert = new Alert(Alert.AlertType.INFORMATION);
-        alert.setTitle(translateProfileText(title));
-        alert.setHeaderText(null);
-        alert.setContentText(translateProfileText(message));
-        alert.showAndWait();
+        AppDialog.showInfo(
+            translateProfileText(title),
+            translateProfileText(message)
+        );
     }
 
     public BorderPane getView() {

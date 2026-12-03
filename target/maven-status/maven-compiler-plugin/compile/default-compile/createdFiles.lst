@@ -13,6 +13,7 @@ com\smartlostfound\model\DashboardStats.class
 com\smartlostfound\app\DaoTest.class
 com\smartlostfound\ui\MapLocationPicker.class
 com\smartlostfound\model\MatchResult.class
+com\smartlostfound\ui\LoginScreen$LoginResult.class
 com\smartlostfound\util\ImageLoader$1.class
 com\smartlostfound\service\UserPreferencesService.class
 com\smartlostfound\ui\ProfileScreen$2.class
@@ -81,6 +82,7 @@ com\smartlostfound\ui\components\DashboardChart.class
 com\smartlostfound\ui\ProfileScreen$1.class
 com\smartlostfound\ui\FavoritesScreen$2.class
 com\smartlostfound\ui\FoundItemsScreen$3.class
+com\smartlostfound\util\AppDialog.class
 com\smartlostfound\ui\MapLocationPicker$JavaBridge.class
 com\smartlostfound\ui\FavoritesScreen.class
 com\smartlostfound\model\enums\NotificationType.class
@@ -112,6 +114,7 @@ com\smartlostfound\ui\SettingsScreen$3.class
 com\smartlostfound\app\CategoryDaoTest.class
 com\smartlostfound\ui\MessagingScreen$2.class
 com\smartlostfound\service\FavoriteReportService.class
+com\smartlostfound\ui\LoginScreen$1.class
 com\smartlostfound\util\ImageLoader.class
 com\smartlostfound\dao\MatchResultDAO$1.class
 com\smartlostfound\ui\LostItemsScreen$1.class

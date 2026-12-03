@@ -84,7 +84,16 @@ public class SavedSearchesScreen {
         );
 
         ScrollPane scrollPane = new ScrollPane(content);
+
+        // Use the shared application scrollbar styling.
+        scrollPane.getStyleClass().add("app-scroll-pane");
+
         scrollPane.setFitToWidth(true);
+
+        scrollPane.setHbarPolicy(
+                ScrollPane.ScrollBarPolicy.NEVER
+        );
+
         scrollPane.setStyle(
                 "-fx-background: #F5F3EC;" +
                 "-fx-background-color: transparent;"

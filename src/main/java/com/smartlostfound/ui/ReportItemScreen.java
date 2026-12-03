@@ -48,18 +48,19 @@ import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 
 import javafx.scene.control.Dialog;
+import javafx.scene.control.DialogPane;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import com.smartlostfound.util.LanguageManager;
 import javafx.geometry.NodeOrientation;
+import com.smartlostfound.util.AppDialog;
 
 public class ReportItemScreen {
 
     private Stage stage;
     private BorderPane root;
 
-    private RadioButton lostRadio;
-    private RadioButton foundRadio;
+    private ComboBox<String> reportTypeBox;
 
     private TextField titleField;
     private ComboBox<String> categoryBox;
@@ -93,6 +94,9 @@ public class ReportItemScreen {
     private void createUI() {
 
         root = new BorderPane();
+        root.getStylesheets().add(
+            getClass().getResource("/css/app.css").toExternalForm()
+        );
         root.setStyle("-fx-background-color: #F5F3EC;");
 
         NodeOrientation orientation = LanguageManager.isArabic()
@@ -148,31 +152,20 @@ public class ReportItemScreen {
             LanguageManager.get("report.type")
         );
 
-        ToggleGroup reportTypeGroup = new ToggleGroup();
+        reportTypeBox = new ComboBox<>();
 
-        lostRadio = new RadioButton(
-            LanguageManager.get("report.lostRadio")
-        );
-
-        foundRadio = new RadioButton(
+        reportTypeBox.getItems().addAll(
+            LanguageManager.get("report.lostRadio"),
             LanguageManager.get("report.foundRadio")
         );
 
-        lostRadio.setToggleGroup(reportTypeGroup);
-        foundRadio.setToggleGroup(reportTypeGroup);
-
-        lostRadio.setSelected(true);
-
-        lostRadio.setStyle(
-            "-fx-font-size: 13px; -fx-text-fill: #26352E;"
+        reportTypeBox.setValue(
+            LanguageManager.get("report.lostRadio")
         );
 
-        foundRadio.setStyle(
-            "-fx-font-size: 13px; -fx-text-fill: #26352E;"
-        );
-
-        HBox reportTypeBox = new HBox(25, lostRadio, foundRadio);
-        reportTypeBox.setAlignment(Pos.CENTER_LEFT);
+        reportTypeBox.setMaxWidth(260);
+        reportTypeBox.setPrefHeight(42);
+        reportTypeBox.getStyleClass().add("form-combo");
 
         // Form fields
         titleField = new TextField();
@@ -182,6 +175,7 @@ public class ReportItemScreen {
         styleField(titleField);
 
         categoryBox = new ComboBox<>();
+        categoryBox.getStyleClass().add("form-combo");
         categoryBox.setPromptText(
             LanguageManager.get("report.categoryPrompt")
         );
@@ -204,6 +198,7 @@ public class ReportItemScreen {
         datePicker.setPromptText(
             LanguageManager.get("report.datePrompt")
         );
+        datePicker.getStyleClass().add("form-date-picker");
         datePicker.setMaxWidth(Double.MAX_VALUE);
         datePicker.setPrefHeight(42);
 
@@ -255,6 +250,9 @@ public class ReportItemScreen {
         featuresArea.setPrefRowCount(3);
         featuresArea.setWrapText(true);
         styleTextArea(featuresArea);
+
+        descriptionArea.getStyleClass().add("form-text-area");
+        featuresArea.getStyleClass().add("form-text-area");
 
         // Grid layout
         GridPane grid = new GridPane();
@@ -458,6 +456,9 @@ public class ReportItemScreen {
         content.getChildren().addAll(header, formCard);
 
         ScrollPane scrollPane = new ScrollPane(content);
+        scrollPane.getStyleClass().add("app-scroll-pane");
+        scrollPane.setFitToWidth(true);
+        scrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
         scrollPane.setFitToWidth(true);
         scrollPane.setStyle(
             "-fx-background: #F5F3EC;" +
@@ -744,7 +745,9 @@ public class ReportItemScreen {
             return;
         }
 
-        boolean isLostReport = lostRadio.isSelected();
+        boolean isLostReport = reportTypeBox.getValue().equals(
+            LanguageManager.get("report.lostRadio")
+        );
 
         // Capture form values before starting the background task.
         String title = titleField.getText().trim();
@@ -881,9 +884,37 @@ public class ReportItemScreen {
                    .append("\n\n");
         }
 
-        Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
-        alert.setTitle(LanguageManager.get("report.duplicateWarning"));
-        alert.setHeaderText(LanguageManager.get("report.duplicateHeader"));
+        Dialog<ButtonType> dialog = new Dialog<>();
+
+        dialog.setTitle(LanguageManager.get("report.duplicateWarning"));
+        dialog.setResizable(true);
+
+        DialogPane pane = dialog.getDialogPane();
+
+        pane.setStyle(
+            "-fx-background-color: #F5F3EC;" +
+            "-fx-border-color: #DCE4DD;" +
+            "-fx-border-width: 1;" +
+            "-fx-border-radius: 12;" +
+            "-fx-background-radius: 12;" +
+            "-fx-padding: 18;"
+        );
+
+        pane.setNodeOrientation(
+            LanguageManager.isArabic()
+                ? NodeOrientation.RIGHT_TO_LEFT
+                : NodeOrientation.LEFT_TO_RIGHT
+        );
+
+        Label header = new Label(
+            LanguageManager.get("report.duplicateHeader")
+        );
+        header.setWrapText(true);
+        header.setStyle(
+            "-fx-font-size: 18px;" +
+            "-fx-font-weight: bold;" +
+            "-fx-text-fill: #183D32;"
+        );
 
         Label introduction = new Label(
             LanguageManager.get("report.duplicateMessage")
@@ -891,7 +922,7 @@ public class ReportItemScreen {
         introduction.setWrapText(true);
         introduction.setStyle(
             "-fx-font-size: 13px;" +
-            "-fx-text-fill: #26352E;"
+            "-fx-text-fill: #34483E;"
         );
 
         TextArea duplicateDetails = new TextArea(details.toString().trim());
@@ -905,10 +936,11 @@ public class ReportItemScreen {
         duplicateDetails.setMaxWidth(Double.MAX_VALUE);
         duplicateDetails.setStyle(
             "-fx-font-size: 12px;" +
+            "-fx-text-fill: #34483E;" +
             "-fx-control-inner-background: #FFFFFF;" +
             "-fx-border-color: #DCE4DD;" +
-            "-fx-border-radius: 5;" +
-            "-fx-background-radius: 5;"
+            "-fx-border-radius: 7;" +
+            "-fx-background-radius: 7;"
         );
 
         Label confirmation = new Label(
@@ -917,16 +949,22 @@ public class ReportItemScreen {
         confirmation.setWrapText(true);
         confirmation.setStyle(
             "-fx-font-size: 13px;" +
-            "-fx-text-fill: #26352E;"
+            "-fx-font-weight: bold;" +
+            "-fx-text-fill: #183D32;"
         );
 
-        VBox content = new VBox(12, introduction, duplicateDetails, confirmation);
+        VBox content = new VBox(
+            12,
+            header,
+            introduction,
+            duplicateDetails,
+            confirmation
+        );
         content.setPadding(new Insets(8, 4, 4, 4));
         content.setPrefWidth(560);
 
-        alert.getDialogPane().setContent(content);
-        alert.getDialogPane().setPrefWidth(620);
-        alert.setResizable(true);
+        pane.setContent(content);
+        pane.setPrefWidth(620);
 
         ButtonType cancelButton = new ButtonType(
             LanguageManager.get("report.duplicateCancel"),
@@ -938,12 +976,33 @@ public class ReportItemScreen {
             ButtonBar.ButtonData.OK_DONE
         );
 
-        alert.getButtonTypes().setAll(
+        pane.getButtonTypes().setAll(
             cancelButton,
             continueButton
         );
 
-        return alert.showAndWait().orElse(cancelButton) == continueButton;
+        Button cancel = (Button) pane.lookupButton(cancelButton);
+        cancel.setStyle(
+            "-fx-background-color: #E8EAE4;" +
+            "-fx-text-fill: #34483E;" +
+            "-fx-font-weight: bold;" +
+            "-fx-background-radius: 7;" +
+            "-fx-padding: 9 18;"
+        );
+
+        Button submit = (Button) pane.lookupButton(continueButton);
+        submit.setStyle(
+            "-fx-background-color: #183D32;" +
+            "-fx-text-fill: white;" +
+            "-fx-font-weight: bold;" +
+            "-fx-background-radius: 7;" +
+            "-fx-padding: 9 18;"
+        );
+
+        submit.setDefaultButton(true);
+        cancel.setCancelButton(true);
+
+        return dialog.showAndWait().orElse(cancelButton) == continueButton;
     }
 
     private void saveReport(
@@ -1058,7 +1117,9 @@ public class ReportItemScreen {
         descriptionArea.clear();
         featuresArea.clear();
 
-        lostRadio.setSelected(true);
+        reportTypeBox.setValue(
+            LanguageManager.get("report.lostRadio")
+        );
 
         selectedPhoto = null;
         photoPreview.setImage(null);
@@ -1151,12 +1212,7 @@ public class ReportItemScreen {
     }
 
     private void showMessage(String title, String message) {
-
-        Alert alert = new Alert(Alert.AlertType.INFORMATION);
-        alert.setTitle(title);
-        alert.setHeaderText(null);
-        alert.setContentText(message);
-        alert.showAndWait();
+        AppDialog.showInfo(title, message);
     }
 
     public BorderPane getView() {
